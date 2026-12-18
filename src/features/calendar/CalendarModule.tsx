@@ -1,0 +1,401 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Temporal } from 'temporal-polyfill';
+import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
+import {
+  createViewDay,
+  createViewList,
+  createViewMonthGrid,
+  createViewWeek,
+  type CalendarEventExternal,
+} from '@schedule-x/calendar';
+import '@schedule-x/theme-default/dist/index.css';
+import { CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
+import { db } from '@/core/db/database';
+import type { CalendarCategory, CalendarEventItem } from '@/core/db/types';
+import type { ProfilePresetId } from '@/shared/data/profiles';
+import { getCalendarCopy } from '@/shared/data/profileCopy';
+import { uid } from '@/shared/lib/utils';
+
+const TIMEZONE = 'Europe/Rome';
+
+function toZonedDateTime(dateTimeStr: string): Temporal.ZonedDateTime {
+  const [datePart, timePart = '09:00'] = dateTimeStr.trim().split(' ');
+  const [year, month, day] = datePart.split('-').map(Number);
+  const [hour, minute] = timePart.split(':').map(Number);
+  return Temporal.ZonedDateTime.from({
+    year: year || new Date().getFullYear(),
+    month: month || 1,
+    day: day || 1,
+    hour: Number.isNaN(hour) ? 9 : hour,
+    minute: Number.isNaN(minute) ? 0 : minute,
+    timeZone: TIMEZONE,
+  });
+}
+
+function mapToScheduleX(items: CalendarEventItem[]): CalendarEventExternal[] {
+  return items.map((ev) => ({
+    id: ev.id,
+    title: ev.title,
+    start: toZonedDateTime(ev.start),
+    end: toZonedDateTime(ev.end),
+    calendarId: ev.category,
+    location: ev.location,
+    description: ev.description,
+  }));
+}
+
+interface CalendarModuleProps {
+  isDark: boolean;
+  profileId: ProfilePresetId;
+}
+
+export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileId }) => {
+  const copy = useMemo(() => getCalendarCopy(profileId), [profileId]);
+  const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
+  const [showModal, setShowModal] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [form, setForm] = useState({
+    title: '',
+    date: todayIso,
+    startTime: '10:00',
+    endTime: '12:00',
+    category: 'lezione' as CalendarCategory,
+    location: '',
+    description: '',
+  });
+
+  const eventsMap = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
+
+  const calendar = useCalendarApp({
+    locale: 'it-IT',
+    timezone: TIMEZONE,
+    isDark,
+    views: [createViewWeek(), createViewMonthGrid(), createViewDay(), createViewList()],
+    defaultView: 'week',
+    events: [],
+    calendars: {
+      lezione: {
+        colorName: 'lezione',
+        lightColors: { main: '#23B5D7', container: '#cffafe', onContainer: '#080808' },
+        darkColors: { main: '#6AD9F9', container: '#164e63', onContainer: '#ecfeff' },
+      },
+      appello: {
+        colorName: 'appello',
+        lightColors: { main: '#E75792', container: '#fce7f3', onContainer: '#080808' },
+        darkColors: { main: '#FF66B8', container: '#831843', onContainer: '#fdf2f8' },
+      },
+      studio: {
+        colorName: 'studio',
+        lightColors: { main: '#d97706', container: '#fef08a', onContainer: '#080808' },
+        darkColors: { main: '#FEC502', container: '#713f12', onContainer: '#fefce8' },
+      },
+      scadenza: {
+        colorName: 'scadenza',
+        lightColors: { main: '#DA2222', container: '#fee2e2', onContainer: '#080808' },
+        darkColors: { main: '#f87171', container: '#7f1d1d', onContainer: '#fef2f2' },
+      },
+    },
+    callbacks: {
+      onEventClick(calEv) {
+        const found = eventsMap.get(String(calEv.id));
+        if (found) setSelectedEvent(found);
+      },
+    },
+  });
+
+  useEffect(() => {
+    if (!calendar) return;
+    calendar.events.set(mapToScheduleX(events));
+  }, [calendar, events]);
+
+  useEffect(() => {
+    if (!calendar) return;
+    calendar.setTheme(isDark ? 'dark' : 'light');
+  }, [calendar, isDark]);
+
+  const handleAddEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    await db.calendarEvents.add({
+      id: uid('evt'),
+      title: form.title.trim(),
+      start: `${form.date} ${form.startTime}`,
+      end: `${form.date} ${form.endTime}`,
+      category: form.category,
+      location: form.location.trim(),
+      description: form.description.trim(),
+    });
+    setForm({
+      title: '',
+      date: todayIso,
+      startTime: '10:00',
+      endTime: '12:00',
+      category: 'lezione',
+      location: '',
+      description: '',
+    });
+    setShowModal(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    await db.calendarEvents.delete(id);
+    setSelectedEvent(null);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-5 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">{copy.title}</h1>
+          <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowModal(true)}
+          className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
+        >
+          <CalendarPlus className="h-4 w-4" />
+          Nuovo Evento
+        </button>
+      </div>
+
+      {/* Legenda categorie contestuale al profilo */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(Object.keys(copy.categories) as CalendarCategory[]).map((cat) => (
+          <span
+            key={cat}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2.5 py-1 text-xs font-medium"
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: copy.categories[cat].color }}
+            />
+            {copy.categories[cat].label}
+          </span>
+        ))}
+      </div>
+
+      {/* Calendario */}
+      <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-3">
+        <ScheduleXCalendar calendarApp={calendar} />
+      </div>
+
+      {/* Lista rapida eventi */}
+      <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-4">
+        <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+          Tutti gli impegni salvati ({events.length})
+        </h2>
+        {events.length === 0 ? (
+          <p className="font-hand py-4 text-center text-[16px] text-[var(--smemo-text-muted)]">
+            Nessun impegno salvato. Tocca Nuovo Evento per iniziare.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((ev) => (
+              <div
+                key={ev.id}
+                onClick={() => setSelectedEvent(ev)}
+                className="flex cursor-pointer items-start justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 transition hover:border-[var(--smemo-ink)]"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#080808]"
+                      style={{ backgroundColor: copy.categories[ev.category].color }}
+                    />
+                    <span className="truncate text-sm font-extrabold">{ev.title}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-[var(--smemo-text-muted)]">
+                    {ev.start} → {ev.end.split(' ')[1]}
+                  </div>
+                  {ev.location && (
+                    <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--smemo-text-muted)]">
+                      <MapPin className="h-3 w-3" />
+                      {ev.location}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(ev.id);
+                  }}
+                  className="rounded p-1 text-[var(--smemo-text-muted)] hover:bg-[#DA2222]/10 hover:text-[#DA2222]"
+                  title="Elimina evento"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modale Dettaglio Evento */}
+      {selectedEvent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedEvent(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="smemo-pop-card w-full max-w-md space-y-3 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span
+                  className="inline-block rounded-md border border-[#080808] px-2.5 py-0.5 text-[11px] font-black text-[#080808]"
+                  style={{ backgroundColor: copy.categories[selectedEvent.category].color }}
+                >
+                  {copy.categories[selectedEvent.category].label}
+                </span>
+                <h3 className="mt-2 text-lg font-extrabold">{selectedEvent.title}</h3>
+              </div>
+              <button type="button" onClick={() => setSelectedEvent(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-sm font-extrabold text-[#23B5D7]">
+              {selectedEvent.start} — {selectedEvent.end}
+            </p>
+            {selectedEvent.location && (
+              <p className="flex items-center gap-1.5 text-sm text-[var(--smemo-text-muted)]">
+                <MapPin className="h-4 w-4" />
+                {selectedEvent.location}
+              </p>
+            )}
+            {selectedEvent.description && (
+              <p className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 text-sm">
+                {selectedEvent.description}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => handleDelete(selectedEvent.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DA2222] bg-[#DA2222] px-3.5 py-2 text-xs font-black uppercase text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Elimina
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedEvent(null)}
+                className="rounded-lg border border-[var(--smemo-border-strong)] px-3.5 py-2 text-xs font-extrabold uppercase"
+              >
+                Chiudi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale Nuovo Evento */}
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowModal(false)}
+        >
+          <form
+            onSubmit={handleAddEvent}
+            onClick={(e) => e.stopPropagation()}
+            className="smemo-pop-card w-full max-w-md space-y-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">
+                Nuovo Evento
+              </h3>
+              <button type="button" onClick={() => setShowModal(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              <input
+                required
+                placeholder={copy.titlePlaceholder}
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="w-full rounded-lg border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3.5 py-2 outline-none focus:border-[#23B5D7]"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="date"
+                  required
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2"
+                />
+                <select
+                  value={form.category}
+                  onChange={(e) =>
+                    setForm({ ...form, category: e.target.value as CalendarCategory })
+                  }
+                  className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2"
+                >
+                  {(Object.keys(copy.categories) as CalendarCategory[]).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {copy.categories[cat].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs font-extrabold uppercase">
+                  <span>Inizio</span>
+                  <input
+                    type="time"
+                    value={form.startTime}
+                    onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                    className="w-full rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-extrabold uppercase">
+                  <span>Fine</span>
+                  <input
+                    type="time"
+                    value={form.endTime}
+                    onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+                    className="w-full rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-sm"
+                  />
+                </label>
+              </div>
+              <input
+                placeholder={copy.locationPlaceholder}
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                className="w-full rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3.5 py-2"
+              />
+              <textarea
+                rows={2}
+                placeholder="Note aggiuntive..."
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className="w-full rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3.5 py-2"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="rounded-lg border border-[var(--smemo-border-strong)] px-4 py-2 text-xs font-extrabold uppercase"
+              >
+                Annulla
+              </button>
+              <button
+                type="submit"
+                className="smemo-pop-btn bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
+              >
+                Salva in Agenda
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

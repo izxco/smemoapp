@@ -1,69 +1,44 @@
-# Smemor*ia* — Diario Universitario Digitale (Livello 0)
+# SMEMO — Il Diario Digitale per Tutti
 
-> **PROCRASTINATORE SERIALE? TI AIUTIAMO NOI!**
-> Il diario universitario digitale **open source, Local-First, Privacy-First e a costo infrastrutturale zero (0 €)**, pensato per gli studenti su PC, Tablet e Smartphone (PWA).
-
-**Live Demo (GitHub Pages):** https://izxco.github.io/smemoria/ · **Repository:** https://github.com/izxco/smemoria · [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24637896.svg)](https://doi.org/10.5281/zenodo.24637896)
+> **LE TUE IDEE, IL TUO STILE.**  
+> Il diario digitale **Local-First, Privacy-First e Offline-First** firmato **SMEMO**: personalizzabile per uso personale, lavoro, scuola superiore, università e progetti creativi. Disponibile come Web App (PWA) e pronto per Android & iOS.
 
 ---
 
-## Prova Smemoria subito dal telefono (QR Code per Slide & Aula)
+## Profili Preimpostati & Interfaccia Personalizzabile
 
-Inquadra il QR Code per aprire subito **Smemoria** sul tuo smartphone (e installarla come PWA offline in 1 click, senza login):
+Al primo avvio (e in qualsiasi momento dall'header) puoi adattare **SMEMO** al tuo stile di vita scegliendo un profilo preimpostato e attivando o disattivando liberamente ogni singolo modulo:
 
-<p align="center">
-  <a href="https://izxco.github.io/smemoria/">
-    <img src="docs/assets/qr-smemoria.png" alt="QR Code Live Demo Smemoria" width="210" />
-  </a>
-</p>
-
-*(Versioni ad alta risoluzione pronte per le slide in [`docs/assets/qr-smemoria.png`](docs/assets/qr-smemoria.png) e vettoriale [`docs/assets/qr-smemoria.svg`](docs/assets/qr-smemoria.svg)).*
+* **✨ Personale & Quotidiano** — Diario giornaliero, note, to-do, agenda e schizzi.
+* **💼 Professionista & Lavoro** — Progetti, meeting notes, scadenze, lavagna brainstorming e timer focus.
+* **🎒 Studente Superiori** — Diario scolastico, compiti, verifiche, registro voti e ripasso.
+* **🎓 Studente Universitario** — Appunti strutturati, libretto esami con media ponderata/CFU, bacheca sessione e appelli.
+* **🎨 Creativo & Visual** — Lavagna a mano libera, note creative, idee rapide e consegne.
 
 ---
 
-## Anteprima dell'App (Demo Economia · 90 / 180 CFU)
+## Moduli Integrati
 
-### 1. Home Diario · Carosello Funzioni & Header UNISA
-![Home Smemoria con carosello funzioni e header UNISA](docs/assets/screen-home.png)
-
-### 2. Libretto Esami · Media Ponderata, Proiezione Laurea & Grafici
-![Libretto Esami Economia con 90/180 CFU e andamento voti](docs/assets/screen-libretto.png)
-
-### 3. App-unti Perfetti · Editor a Blocchi Stile Notion (`BlockNote`)
-![App-unti Smemoria con editor BlockNote](docs/assets/screen-appunti.png)
-
----
-
-## Cos'è Smemoria (Progetto Universitario per Smemoranda)
-
-**Smemoria** è un progetto universitario sviluppato presso l'**Università degli Studi di Salerno (UNISA)** — corso di Economia (Docente di riferimento: **Prof. Luca Carrubbo** · Main Contributor: **Giuseppe Izzo** — [ORCID `0009-0002-2622-5964`](https://orcid.org/0009-0002-2622-5964) — insieme ad altri studenti del corso) — per la **creazione di un prodotto digitale pensato per Smemoranda**.
-
-> **Perché Local-First, gratuita e open source?**
-> **Smemoranda non è una software house B2B come Notion, ma un brand consumer fisico.** Per un brand con questo posizionamento, un'app **Local-First, gratuita e open source** (OPEX ≈ 0 €) è la scelta strategicamente più sostenibile: estende il ciclo di vita del cliente anche all'università (19–26 anni), abilita logiche *Phygital* con il cartaceo e genera marketing organico senza costi infrastrutturali.
-> *(Nota: progetto accademico indipendente creato come proposta di prodotto per Smemoranda; non siamo l'azienda e il progetto non è affiliato né approvato dal marchio registrato).*
-
-L'app unisce in un'unica web app installabile (PWA) i migliori moduli open source client-side:
-
-* **Oggi · Diario:** presentazione del progetto, carosello grande della demo e delle funzioni, tutti i payoff ufficiali del brand, bacheca post-it *"Scrivi!"*, **Timer Pomodoro** e pulsanti 1-click **Svuota Demo / Ri-riempi Demo**.
-* **App-unti Perfetti (`BlockNote`):** editor a blocchi stile Notion con `/comandi`, checklist, tabelle ed export `.md`.
-* **Lavagna & Schizzi (`Excalidraw`):** pagine da scarabocchiare a mano libera per Business Model, 5 Forze di Porter e schemi.
-* **Sessione Kanban (`dnd-kit`):** board drag & drop (*Da preparare / In corso / Prenotato / Superato*) sincronizzata con il Libretto.
-* **Libretto Esami (`TanStack Table` + `Recharts`):** media aritmetica, media ponderata automatica, progresso CFU, simulatore del prossimo voto, proiezione base di laurea e grafico andamento.
-* **Calendario Appelli (`Schedule-X`):** vista settimanale, mensile, giornaliera e lista per lezioni, studio e appelli.
-* **Flashcard Scientifiche (`ts-fsrs`):** algoritmo di ripetizione spaziata FSRS (erede moderno di Anki).
-* **Ricerca Istantanea `Ctrl+K` (`Orama` + `cmdk`):** ricerca full-text client-side su tutto il diario.
-* **4 Copertine Smemo + Backup `.smemoria.json`:** cambio tema in 1 click e portabilità totale dei dati senza server esterni (OPEX ≈ 0 €).
+* **Smemo Diario:** dashboard personalizzata, post-it *"Scrivi!"*, **Smemo Timer** e riepilogo rapido.
+* **Smemo Note:** editor a blocchi per documenti, checklist, tabelle ed export `.md`.
+* **Smemo Lavagna:** foglio libero da disegnare per mappe concettuali, diagrammi e schizzi.
+* **Smemo Bacheca:** gestione visuale a colonne drag & drop per progetti, attività o esami.
+* **Smemo Libretto / Voti:** tabella voti, calcolo automatico medie, progressi e grafici.
+* **Smemo Calendario:** vista settimanale, mensile, giornaliera e lista per impegni e scadenze.
+* **Smemo Ripasso:** schede di studio a ripetizione spaziata intelligente.
+* **Smemo Cerca (`Ctrl+K`):** ricerca full-text istantanea 100% offline.
+* **4 Copertine SMEMO + Backup `.smemo.json`:** cambio copertina in 1 click e portabilità completa dei dati in locale senza server esterni.
 
 ---
 
-## Avvio in Locale (2 minuti)
+## Sviluppo in Locale
 
 ```bash
 npm install --legacy-peer-deps
 npm run dev
 ```
 
-Per compilare la build statica + PWA pronta per **GitHub Pages**:
+Compilazione build di produzione (Web App + PWA):
 
 ```bash
 npm run build
@@ -72,17 +47,6 @@ npm run preview
 
 ---
 
-## Documentazione di Progetto (`docs/`)
+## Licenza
 
-* [`docs/posizionamento.md`](docs/posizionamento.md) — Modello di valore economico (OPEX ≈ 0 €, LTV, Phygital, Earned Media, Freemium v2)
-* [`docs/architettura.md`](docs/architettura.md) — Architettura tecnica Livello 0, diagramma Mermaid e stack open source
-* [`docs/branding.md`](docs/branding.md) — Linee guida ufficiali di brand, palette (`#006dff`, `#fdbd21`, `#ee4239`), tipografia e tone of voice
-* [`docs/assets/`](docs/assets/) — QR Code ad alta risoluzione (PNG + SVG) e screenshot live per presentazioni
-
----
-
-## Licenza & Disclaimer
-
-Rilasciato sotto licenza **MIT** — vedi [`LICENSE`](LICENSE) e [`NOTICE`](NOTICE) per i crediti ai progetti open source integrati.
-
-> **Disclaimer accademico:** *Smemoria* è un concept universitario open source realizzato a scopo didattico/dimostrativo e non è affiliato né sponsorizzato dal marchio registrato Smemoranda.
+Vedi [`LICENSE`](LICENSE) e [`NOTICE`](NOTICE) per i crediti ai componenti open source integrati.

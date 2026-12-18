@@ -12,8 +12,9 @@ dist
 dist-ssr
 *.local
 
-# Cartella privata outreach (non va su GitHub)
+# Cartelle private / archivio locale (non vanno su GitHub)
 contatti-smemoranda/
+branding/archivio-storico/
 
 # Editor directories and files
 .vscode/*

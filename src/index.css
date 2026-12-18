@@ -2,164 +2,289 @@
 @custom-variant dark (&:where([data-theme="dark-punk"], [data-theme="dark-punk"] *));
 
 /* =========================================================
-   SMEMORIA DESIGN TOKENS (docs/branding.md)
-   Font: DM Sans (UI + Logo) & Heading Now 71-78 (Display)
-   Colori: #ffffff, #006dff (Principali) | #fdbd21, #ee4239 (Ausiliari)
+   SMEMO MINIMALIST PAPER-GRID DESIGN SYSTEM
+   Unità base: 8px · Quadretto sfondo: 24px × 24px (3 × 8px)
+   Font: Oswald (Display) · Poppins (UI) · Patrick Hand (Vignette & Post-it)
+   Bordi: 1px editoriali · Focus: 1.5px · Raggi: 6px (md) / 8px (lg)
    ========================================================= */
 
 @theme {
-  --color-smemo-blue: #006dff;
-  --color-smemo-blue-dark: #0054cc;
-  --color-smemo-yellow: #fdbd21;
-  --color-smemo-red: #ee4239;
-  --color-smemo-ink: #0f172a;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Heading Now", "Archivo Black", "DM Sans", ui-sans-serif, sans-serif;
+  --color-smemo-black: #111111;
+  --color-smemo-yellow: #fec502;
+  --color-smemo-cyan: #23b5d7;
+  --color-smemo-sky: #6ad9f9;
+  --color-smemo-pink: #e75792;
+  --color-smemo-magenta: #ff66b8;
+  --color-smemo-orange: #ef8522;
+  --color-smemo-red: #da2222;
+  --color-smemo-navy: #17243d;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Oswald", "Futura Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-hand: "Patrick Hand", "Comic Neue", cursive, sans-serif;
 }
 
 :root {
-  --smemo-bg: #ffffff;
-  --smemo-surface: #f8fafc;
-  --smemo-surface-elevated: #ffffff;
-  --smemo-border: #e2e8f0;
-  --smemo-text: #0f172a;
-  --smemo-text-muted: #475569;
-  --smemo-sidebar-bg: #f8fbff;
-  --smemo-sidebar-text: #0f172a;
-  --smemo-sidebar-muted: #475569;
-  --smemo-sidebar-active-bg: #006dff;
-  --smemo-sidebar-active-text: #ffffff;
-  --smemo-accent: #006dff;
-  --smemo-accent-soft: rgba(0, 109, 255, 0.1);
-}
-
-[data-theme="blu-smemo"] {
-  --smemo-bg: #f6f9ff;
+  --smemo-bg: #fcfcfc;
   --smemo-surface: #ffffff;
   --smemo-surface-elevated: #ffffff;
-  --smemo-border: #dbeafe;
-  --smemo-text: #0f172a;
-  --smemo-text-muted: #475569;
-  --smemo-sidebar-bg: #006dff;
-  --smemo-sidebar-text: #ffffff;
-  --smemo-sidebar-muted: rgba(255, 255, 255, 0.78);
-  --smemo-sidebar-active-bg: #ffffff;
-  --smemo-sidebar-active-text: #006dff;
-  --smemo-accent: #006dff;
-  --smemo-accent-soft: rgba(0, 109, 255, 0.12);
+  --smemo-border: rgba(8, 8, 8, 0.14);
+  --smemo-border-subtle: rgba(8, 8, 8, 0.08);
+  --smemo-border-strong: rgba(8, 8, 8, 0.24);
+  --smemo-ink: #111111;
+  --smemo-grid-line: rgba(8, 8, 8, 0.045);
+  --smemo-margin-line: rgba(231, 87, 146, 0.24);
+  --smemo-text: #111111;
+  --smemo-text-muted: #52525b;
+  --smemo-sidebar-bg: #ffffff;
+  --smemo-sidebar-text: #111111;
+  --smemo-sidebar-muted: #52525b;
+  --smemo-sidebar-active-bg: #111111;
+  --smemo-sidebar-active-text: #fec502;
+  --smemo-accent: #111111;
+  --smemo-accent-pop: #fec502;
+  --smemo-accent-cyan: #23b5d7;
+  --smemo-accent-pink: #e75792;
+  --smemo-accent-soft: rgba(254, 197, 2, 0.18);
+  --smemo-shadow-soft: 0 1px 2px rgba(8, 8, 8, 0.04);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 [data-theme="giallo-pop"] {
   --smemo-bg: #fffdf5;
   --smemo-surface: #ffffff;
   --smemo-surface-elevated: #ffffff;
-  --smemo-border: #fde68a;
-  --smemo-text: #0f172a;
-  --smemo-text-muted: #475569;
-  --smemo-sidebar-bg: #fdbd21;
-  --smemo-sidebar-text: #0f172a;
-  --smemo-sidebar-muted: rgba(15, 23, 42, 0.72);
-  --smemo-sidebar-active-bg: #006dff;
+  --smemo-border: rgba(8, 8, 8, 0.14);
+  --smemo-border-subtle: rgba(8, 8, 8, 0.08);
+  --smemo-border-strong: rgba(8, 8, 8, 0.26);
+  --smemo-grid-line: rgba(8, 8, 8, 0.05);
+  --smemo-text: #111111;
+  --smemo-text-muted: #52525b;
+  --smemo-sidebar-bg: #fec502;
+  --smemo-sidebar-text: #111111;
+  --smemo-sidebar-muted: rgba(17, 17, 17, 0.72);
+  --smemo-sidebar-active-bg: #111111;
   --smemo-sidebar-active-text: #ffffff;
-  --smemo-accent: #006dff;
-  --smemo-accent-soft: rgba(253, 189, 33, 0.25);
+  --smemo-accent: #111111;
+  --smemo-accent-soft: rgba(254, 197, 2, 0.28);
+}
+
+[data-theme="blu-smemo"] {
+  --smemo-bg: #f8fbfd;
+  --smemo-surface: #ffffff;
+  --smemo-surface-elevated: #ffffff;
+  --smemo-border: rgba(23, 36, 61, 0.14);
+  --smemo-border-subtle: rgba(23, 36, 61, 0.08);
+  --smemo-border-strong: rgba(23, 36, 61, 0.26);
+  --smemo-grid-line: rgba(23, 36, 61, 0.048);
+  --smemo-text: #111111;
+  --smemo-text-muted: #475569;
+  --smemo-sidebar-bg: #17243d;
+  --smemo-sidebar-text: #ffffff;
+  --smemo-sidebar-muted: rgba(255, 255, 255, 0.72);
+  --smemo-sidebar-active-bg: #23b5d7;
+  --smemo-sidebar-active-text: #111111;
+  --smemo-accent: #23b5d7;
+  --smemo-accent-soft: rgba(35, 181, 215, 0.14);
 }
 
 [data-theme="dark-punk"] {
-  --smemo-bg: #090d16;
-  --smemo-surface: #111827;
-  --smemo-surface-elevated: #161f33;
-  --smemo-border: #243047;
-  --smemo-text: #f8fafc;
-  --smemo-text-muted: #94a3b8;
-  --smemo-sidebar-bg: #050810;
-  --smemo-sidebar-text: #f8fafc;
-  --smemo-sidebar-muted: #94a3b8;
-  --smemo-sidebar-active-bg: #006dff;
-  --smemo-sidebar-active-text: #ffffff;
-  --smemo-accent: #006dff;
-  --smemo-accent-soft: rgba(0, 109, 255, 0.22);
+  --smemo-bg: #0b0b0d;
+  --smemo-surface: #121318;
+  --smemo-surface-elevated: #16181f;
+  --smemo-border: rgba(255, 255, 255, 0.12);
+  --smemo-border-subtle: rgba(255, 255, 255, 0.07);
+  --smemo-border-strong: rgba(255, 255, 255, 0.22);
+  --smemo-ink: #fafafa;
+  --smemo-grid-line: rgba(255, 255, 255, 0.04);
+  --smemo-margin-line: rgba(231, 87, 146, 0.28);
+  --smemo-text: #fafafa;
+  --smemo-text-muted: #a1a1aa;
+  --smemo-sidebar-bg: #070709;
+  --smemo-sidebar-text: #fafafa;
+  --smemo-sidebar-muted: #a1a1aa;
+  --smemo-sidebar-active-bg: #fec502;
+  --smemo-sidebar-active-text: #111111;
+  --smemo-accent: #fec502;
+  --smemo-accent-soft: rgba(254, 197, 2, 0.16);
+  --smemo-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 html,
 body,
 #root {
   height: 100%;
+  height: 100dvh;
   font-family: var(--font-sans);
   background-color: var(--smemo-bg);
   color: var(--smemo-text);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sfondo a quadretti minimalista stile agenda cartacea (24px × 24px) */
+.smemo-grid-bg {
+  background-color: var(--smemo-bg);
+  background-image:
+    linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+/* Foglio quadrettato con sottile linea di margine rosa da quaderno */
+.smemo-notebook-paper {
+  background-image:
+    linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  position: relative;
 }
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.1;
 }
 
-/* Effetto foglio a righe ispirato a branding/utile/identita/visual-scrivi-postit.png */
-.smemo-notebook-paper {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 27px,
-    rgba(0, 109, 255, 0.1) 28px
-  );
-  background-size: 100% 28px;
+/* Terzo font editoriale: Patrick Hand — applicato SOLO a vignette, post-it e micro-annotazioni >= 15px */
+.font-hand {
+  font-family: var(--font-hand);
+  letter-spacing: 0.01em;
 }
 
-[data-theme="dark-punk"] .smemo-notebook-paper {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 27px,
-    rgba(255, 255, 255, 0.06) 28px
-  );
+/* Card minimalista da agenda cartacea: bordo 1px nitido, raggio 8px, elevazione impercettibile */
+.smemo-pop-card,
+.smemo-paper-card {
+  border: 1px solid var(--smemo-border);
+  border-radius: 8px;
+  box-shadow: var(--smemo-shadow-soft);
 }
 
-/* Custom scrollbar pulita */
+/* CTA primaria: l'unico punto con micro-accento offset 2px stile Smemo */
+.smemo-pop-btn {
+  border: 1px solid #111111;
+  border-radius: 6px;
+  box-shadow: 2px 2px 0px 0px #111111;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+[data-theme="dark-punk"] .smemo-pop-btn {
+  border-color: #fec502;
+  box-shadow: 2px 2px 0px 0px rgba(254, 197, 2, 0.45);
+}
+.smemo-pop-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px 0px #111111;
+}
+[data-theme="dark-punk"] .smemo-pop-btn:hover {
+  box-shadow: 3px 3px 0px 0px rgba(254, 197, 2, 0.55);
+}
+.smemo-pop-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px 0px #111111;
+}
+
+/* Safe-area utilities per iPhone & Android */
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+.pl-safe {
+  padding-left: var(--safe-left);
+}
+.pr-safe {
+  padding-right: var(--safe-right);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Scrollbar minimalista */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(8, 8, 8, 0.16);
   border-radius: 9999px;
 }
+[data-theme="dark-punk"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 109, 255, 0.55);
+  background: rgba(35, 181, 215, 0.65);
 }
 
-/* Adattamento contenitore Schedule-X al brand */
+/* Adattamento contenitore calendario al brand & viewport mobile */
 .sx-react-calendar-wrapper {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   width: 100%;
-  height: 640px;
-  max-height: calc(100vh - 220px);
+  height: 600px;
+  max-height: calc(100dvh - 230px);
+}
+
+@media (max-width: 640px) {
+  .sx-react-calendar-wrapper {
+    height: calc(100dvh - 260px);
+    min-height: 400px;
+  }
 }
 
 .sx-react-calendar-wrapper .sx__calendar {
-  border-radius: 16px;
-  border-color: var(--smemo-border);
+  border-radius: 8px;
+  border: 1px solid var(--smemo-border);
   font-family: var(--font-sans);
-  --sx-color-primary: #006dff;
-  --sx-color-on-primary: #ffffff;
-  --sx-color-primary-container: #dbeafe;
-  --sx-color-on-primary-container: #003d99;
+  --sx-color-primary: #111111;
+  --sx-color-on-primary: #fec502;
+  --sx-color-primary-container: #fef08a;
+  --sx-color-on-primary-container: #111111;
 }
 
-/* Adattamento BlockNote */
+/* Adattamento editor Smemo Note */
 .bn-container[data-color-scheme="dark"] {
-  --bn-colors-editor-background: #111827;
-  --bn-colors-editor-text: #f8fafc;
+  --bn-colors-editor-background: #121318;
+  --bn-colors-editor-text: #fafafa;
 }
 .bn-container .bn-editor {
-  padding-inline: 1.5rem;
-  min-height: 460px;
+  padding-inline: 1rem;
+  min-height: 360px;
+  font-family: var(--font-sans);
+}
+@media (min-width: 640px) {
+  .bn-container .bn-editor {
+    padding-inline: 1.5rem;
+    min-height: 460px;
+  }
+}
+
+/* Adattamento Smemo Lavagna full height & touch-friendly */
+.excalidraw-wrapper {
+  touch-action: none;
+}
+.excalidraw-wrapper .excalidraw {
   font-family: var(--font-sans);
 }
 
-/* Excalidraw full height */
-.excalidraw-wrapper .excalidraw {
-  font-family: var(--font-sans);
+/* Evita zoom automatico su iOS quando si toccano input < 16px */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

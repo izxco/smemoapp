@@ -1,0 +1,88 @@
+export type ExamStatus = 'todo' | 'studying' | 'booked' | 'passed';
+export type ExamPriority = 'low' | 'medium' | 'high';
+
+export interface NotePage {
+  id: string;
+  title: string;
+  emoji: string;
+  course: string;
+  blocksJson: string;
+  plainText: string;
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ExamItem {
+  id: string;
+  name: string;
+  professor: string;
+  cfu: number;
+  semester: string;
+  status: ExamStatus;
+  grade: number | null; // 18..30
+  cumLaude: boolean;
+  examDate: string | null; // YYYY-MM-DD
+  priority: ExamPriority;
+  notes: string;
+  order: number;
+  updatedAt: number;
+}
+
+export interface WhiteboardDoc {
+  id: string;
+  title: string;
+  course: string;
+  sceneJson: string;
+  updatedAt: number;
+}
+
+export type CalendarCategory = 'lezione' | 'appello' | 'studio' | 'scadenza';
+
+export interface CalendarEventItem {
+  id: string;
+  title: string;
+  start: string; // YYYY-MM-DD HH:mm
+  end: string; // YYYY-MM-DD HH:mm
+  category: CalendarCategory;
+  location: string;
+  description: string;
+}
+
+export interface FlashcardItem {
+  id: string;
+  deck: string;
+  front: string;
+  back: string;
+  cardJson: string; // serialized ts-fsrs Card
+  dueAt: number;
+  createdAt: number;
+}
+
+export interface QuickNoteItem {
+  id: string;
+  text: string;
+  color: 'yellow' | 'blue' | 'red' | 'white';
+  done: boolean;
+  createdAt: number;
+}
+
+export interface SettingEntry {
+  key: string;
+  value: string;
+}
+
+export interface SmemoBackupPayload {
+  app: 'SMEMO';
+  schemaVersion: 1;
+  exportedAt: string;
+  data: {
+    notes: NotePage[];
+    exams: ExamItem[];
+    whiteboards: WhiteboardDoc[];
+    calendarEvents: CalendarEventItem[];
+    flashcards: FlashcardItem[];
+    quickNotes: QuickNoteItem[];
+    settings: SettingEntry[];
+  };
+}

@@ -1,4 +1,4 @@
-name: Deploy Smemoria to GitHub Pages
+name: Deploy SMEMO
 
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build Smemoria (Static + PWA)
+      - name: Build SMEMO (Static + PWA)
         run: npm run build
 
       - name: Upload Pages artifact

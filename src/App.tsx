@@ -1,43 +1,53 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download } from 'lucide-react';
-import { db, exportWorkspaceBackup, setSetting } from '@/db/database';
-import { ensureSeeded } from '@/db/seed';
-import type { SmemoThemeId } from '@/data/brandCopy';
-import type { SectionId } from '@/types/navigation';
-import { uid } from '@/lib/utils';
+import { db, exportWorkspaceBackup, setSetting } from '@/core/db/database';
+import { ensureInitialized } from '@/core/db/seed';
+import type { SmemoThemeId } from '@/shared/data/brandCopy';
 import {
-  SmemoriaBulbIcon,
-  SmemoriaWordmark,
+  getProfilePreset,
+  parseEnabledSections,
+  type ProfilePresetId,
+} from '@/shared/data/profiles';
+import { NAV_ITEMS, type NavItemConfig, type SectionId } from '@/shared/types/navigation';
+import { uid } from '@/shared/lib/utils';
+import {
+  SmemoBulbIcon,
+  SmemoWordmark,
   TricolorBar,
-} from '@/components/brand/BrandAssets';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopHeader } from '@/components/layout/TopHeader';
-import { SettingsBackupModal } from '@/components/layout/SettingsBackupModal';
-import { CommandPalette } from '@/components/search/CommandPalette';
-import { DashboardOggi } from '@/components/dashboard/DashboardOggi';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+} from '@/shared/components/brand/BrandAssets';
+import { DiaryIntroAnimation } from '@/shared/components/brand/DiaryIntroAnimation';
+import { downloadTextFile } from '@/core/platform/fileDownload';
+import { Sidebar } from '@/shared/components/layout/Sidebar';
+import { TopHeader } from '@/shared/components/layout/TopHeader';
+import { MobileBottomNav } from '@/shared/components/layout/MobileBottomNav';
+import { SmemoVignetteFooter } from '@/shared/components/layout/SmemoVignetteFooter';
+import { SettingsBackupModal } from '@/shared/components/layout/SettingsBackupModal';
+import { ProfileOnboardingModal } from '@/shared/components/layout/ProfileOnboardingModal';
+import { CommandPalette } from '@/features/search/CommandPalette';
+import { DashboardOggi } from '@/features/dashboard/DashboardOggi';
+import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary';
+import { useKeyboardOpen } from '@/core/platform/useMobileViewport';
 
-// Lazy loading dei moduli pesanti per mantenere il primo caricamento istantaneo su GitHub Pages
 const NotesModule = lazy(() =>
-  import('@/components/notes/NotesModule').then((m) => ({ default: m.NotesModule }))
+  import('@/features/notes/NotesModule').then((m) => ({ default: m.NotesModule }))
 );
 const WhiteboardModule = lazy(() =>
-  import('@/components/whiteboard/WhiteboardModule').then((m) => ({
+  import('@/features/whiteboard/WhiteboardModule').then((m) => ({
     default: m.WhiteboardModule,
   }))
 );
 const KanbanModule = lazy(() =>
-  import('@/components/kanban/KanbanModule').then((m) => ({ default: m.KanbanModule }))
+  import('@/features/kanban/KanbanModule').then((m) => ({ default: m.KanbanModule }))
 );
 const LibrettoModule = lazy(() =>
-  import('@/components/libretto/LibrettoModule').then((m) => ({ default: m.LibrettoModule }))
+  import('@/features/libretto/LibrettoModule').then((m) => ({ default: m.LibrettoModule }))
 );
 const CalendarModule = lazy(() =>
-  import('@/components/calendar/CalendarModule').then((m) => ({ default: m.CalendarModule }))
+  import('@/features/calendar/CalendarModule').then((m) => ({ default: m.CalendarModule }))
 );
 const FlashcardModule = lazy(() =>
-  import('@/components/flashcards/FlashcardModule').then((m) => ({ default: m.FlashcardModule }))
+  import('@/features/flashcards/FlashcardModule').then((m) => ({ default: m.FlashcardModule }))
 );
 
 interface BeforeInstallPromptEvent extends Event {
@@ -46,27 +56,31 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const ModuleLoader: React.FC = () => (
-  <div className="flex h-72 flex-col items-center justify-center gap-3 text-sm font-bold text-[#006dff]">
-    <SmemoriaBulbIcon className="h-10 w-10 animate-pulse" />
-    <span>Caricamento modulo Smemoria...</span>
+  <div className="flex h-72 flex-col items-center justify-center gap-3 text-sm font-bold text-[var(--smemo-text)]">
+    <SmemoBulbIcon className="h-10 w-10 animate-pulse" />
+    <span>Caricamento modulo SMEMO...</span>
   </div>
 );
 
 export function App() {
   const [ready, setReady] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
   const [activeSection, setActiveSection] = useState<SectionId>('oggi');
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [mobileNotesView, setMobileNotesView] = useState<'list' | 'editor'>('list');
+  const [mobileNotesNonce, setMobileNotesNonce] = useState(0);
   const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const keyboardOpen = useKeyboardOpen();
 
   useEffect(() => {
-    ensureSeeded().finally(() => setReady(true));
+    ensureInitialized().finally(() => setReady(true));
   }, []);
 
-  // Supporto bottone "Installa PWA" su PC/Android
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault();
@@ -78,8 +92,35 @@ export function App() {
 
   const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
   const theme = (settings.find((s) => s.key === 'theme')?.value as SmemoThemeId) || 'classic';
+  const profileId = settings.find((s) => s.key === 'profileId')?.value as ProfilePresetId | undefined;
+  const profile = useMemo(() => getProfilePreset(profileId), [profileId]);
+  const onboardingDone = settings.find((s) => s.key === 'onboardingDone')?.value === 'true';
+
+  const enabledSections = useMemo(
+    () =>
+      parseEnabledSections(
+        settings.find((s) => s.key === 'enabledSections')?.value,
+        profile.defaultSections
+      ),
+    [settings, profile.defaultSections]
+  );
+
+  const visibleNavItems: NavItemConfig[] = useMemo(() => {
+    return NAV_ITEMS.filter((item) => enabledSections.includes(item.id)).map((item) => {
+      const override = profile.sectionOverrides[item.id];
+      return override ? { ...item, ...override } : item;
+    });
+  }, [enabledSections, profile]);
+
+  // Se l'utente disattiva la sezione corrente, torna in sicurezza a Smemo Diario
+  useEffect(() => {
+    if (!enabledSections.includes(activeSection)) {
+      setActiveSection('oggi');
+    }
+  }, [enabledSections, activeSection]);
+
   const studentName =
-    settings.find((s) => s.key === 'studentName')?.value || 'Studente Economia · UNISA';
+    settings.find((s) => s.key === 'studentName')?.value || profile.defaultUserName;
   const degreeTargetCfu = Number(settings.find((s) => s.key === 'degreeTargetCfu')?.value) || 180;
   const isDark = theme === 'dark-punk';
 
@@ -103,9 +144,43 @@ export function App() {
     await setSetting('theme', next);
   };
 
+  const handleQuickSwitchProfile = async (nextId: ProfilePresetId) => {
+    const nextPreset = getProfilePreset(nextId);
+    await Promise.all([
+      setSetting('profileId', nextPreset.id),
+      setSetting('enabledSections', JSON.stringify(nextPreset.defaultSections)),
+      setSetting('theme', nextPreset.defaultTheme),
+      setSetting('onboardingDone', 'true'),
+    ]);
+  };
+
+  const handleCompleteOnboarding = async (config: {
+    profileId: ProfilePresetId;
+    userName: string;
+    theme: SmemoThemeId;
+    enabledSections: SectionId[];
+  }) => {
+    await Promise.all([
+      setSetting('profileId', config.profileId),
+      setSetting('studentName', config.userName),
+      setSetting('theme', config.theme),
+      setSetting('enabledSections', JSON.stringify(config.enabledSections)),
+      setSetting('onboardingDone', 'true'),
+    ]);
+    setCustomizeOpen(false);
+  };
+
   const handleNavigate = (section: SectionId, targetId?: string) => {
     setActiveSection(section);
-    if (section === 'appunti' && targetId) setSelectedNoteId(targetId);
+    if (section === 'appunti') {
+      if (targetId) {
+        setSelectedNoteId(targetId);
+        setMobileNotesView('editor');
+      } else {
+        setMobileNotesView('list');
+      }
+      setMobileNotesNonce((n) => n + 1);
+    }
     if (section === 'lavagna' && targetId) setSelectedBoardId(targetId);
   };
 
@@ -114,9 +189,9 @@ export function App() {
     const id = uid('note');
     await db.notes.add({
       id,
-      title: 'Nuovi App-unti',
+      title: 'Nuova Smemo Nota',
       emoji: '💡',
-      course: 'Corso',
+      course: profile.shortLabel,
       blocksJson: JSON.stringify([{ type: 'paragraph', content: '' }]),
       plainText: '',
       pinned: false,
@@ -124,6 +199,8 @@ export function App() {
       updatedAt: now,
     });
     setSelectedNoteId(id);
+    setMobileNotesView('editor');
+    setMobileNotesNonce((n) => n + 1);
     setActiveSection('appunti');
   };
 
@@ -132,7 +209,7 @@ export function App() {
     await db.whiteboards.add({
       id,
       title: 'Nuova Lavagna',
-      course: 'Appunti visivi',
+      course: profile.shortLabel,
       sceneJson: JSON.stringify({ elements: [], appState: { viewBackgroundColor: '#ffffff' } }),
       updatedAt: Date.now(),
     });
@@ -142,13 +219,11 @@ export function App() {
 
   const handleQuickExport = async () => {
     const payload = await exportWorkspaceBackup();
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `backup-${new Date().toISOString().slice(0, 10)}.smemoria.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      `backup-${new Date().toISOString().slice(0, 10)}.smemo.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
   };
 
   const handleInstallPwa = async () => {
@@ -159,25 +234,27 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-white">
-        <SmemoriaBulbIcon className="h-14 w-14 animate-bounce" />
-        <SmemoriaWordmark variant="blue" size="xl" showTricolor />
+      <div className="smemo-grid-bg flex h-[100dvh] flex-col items-center justify-center gap-4">
+        <SmemoWordmark variant="black" size="xl" showTricolor />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--smemo-bg)] text-[var(--smemo-text)]">
-      <TricolorBar className="h-1.5" />
+    <div className="smemo-grid-bg flex h-[100dvh] flex-col overflow-hidden text-[var(--smemo-text)]">
+      {showIntro && <DiaryIntroAnimation onFinish={() => setShowIntro(false)} />}
+      <TricolorBar className="h-[3px]" />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
           activeSection={activeSection}
-          onSelectSection={setActiveSection}
+          navItems={visibleNavItems}
+          onSelectSection={(sec) => handleNavigate(sec)}
           theme={theme}
           onChangeTheme={handleChangeTheme}
           onOpenSearch={() => setSearchOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenCustomize={() => setCustomizeOpen(true)}
           dueFlashcardsCount={dueFlashcardsCount}
           activeExamsCount={activeExamsCount}
           mobileOpen={mobileMenuOpen}
@@ -185,39 +262,45 @@ export function App() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Header globale con logo UNISA e dropdown riferimenti progetto */}
           <TopHeader
             activeSection={activeSection}
+            navItems={visibleNavItems}
             isDark={isDark}
-            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            profile={profile}
+            onSelectHome={() => handleNavigate('oggi')}
+            onQuickSwitchProfile={handleQuickSwitchProfile}
+            onOpenCustomize={() => setCustomizeOpen(true)}
             onOpenSearch={() => setSearchOpen(true)}
           />
 
           {installEvent && (
-            <div className="flex items-center justify-between gap-3 border-b border-[#006dff]/20 bg-[#006dff]/8 px-5 py-2 text-xs font-bold">
-              <span>Installa Smemoria sul tuo dispositivo per usarla anche offline come app!</span>
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--smemo-border)] bg-[#FEC502]/90 px-4 py-2 text-xs font-semibold text-[#111111]">
+              <span>Installa SMEMO sul tuo dispositivo per usarla offline come app.</span>
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#006dff] px-3 py-1 text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#111111] bg-white px-3 py-1 font-bold text-[#111111]"
               >
                 <Download className="h-3.5 w-3.5" />
-                Installa PWA
+                Installa
               </button>
             </div>
           )}
 
-          {/* Area Contenuto Principale */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6">
             <ErrorBoundary>
               <Suspense fallback={<ModuleLoader />}>
                 {activeSection === 'oggi' && (
                   <DashboardOggi
                     studentName={studentName}
                     degreeTargetCfu={degreeTargetCfu}
+                    profile={profile}
+                    navItems={visibleNavItems}
+                    enabledSections={enabledSections}
                     onNavigate={handleNavigate}
                     onCreateNote={handleCreateNote}
                     onOpenSearch={() => setSearchOpen(true)}
+                    onOpenCustomize={() => setCustomizeOpen(true)}
                   />
                 )}
                 {activeSection === 'appunti' && (
@@ -225,6 +308,8 @@ export function App() {
                     selectedNoteId={selectedNoteId}
                     onSelectNoteId={setSelectedNoteId}
                     isDark={isDark}
+                    mobileInitialView={mobileNotesView}
+                    mobileViewNonce={mobileNotesNonce}
                   />
                 )}
                 {activeSection === 'lavagna' && (
@@ -234,21 +319,68 @@ export function App() {
                     isDark={isDark}
                   />
                 )}
-                {activeSection === 'kanban' && <KanbanModule />}
+                {activeSection === 'kanban' && <KanbanModule profileId={profile.id} />}
                 {activeSection === 'libretto' && (
-                  <LibrettoModule degreeTargetCfu={degreeTargetCfu} />
+                  <LibrettoModule degreeTargetCfu={degreeTargetCfu} profileId={profile.id} />
                 )}
-                {activeSection === 'calendario' && <CalendarModule isDark={isDark} />}
+                {activeSection === 'calendario' && (
+                  <CalendarModule isDark={isDark} profileId={profile.id} />
+                )}
                 {activeSection === 'flashcard' && <FlashcardModule />}
               </Suspense>
             </ErrorBoundary>
+
+            {/* Footer discreto con vignetta del giorno (solo su viste scrollabili, omesso su Note/Lavagna) */}
+            {activeSection !== 'appunti' && activeSection !== 'lavagna' && (
+              <SmemoVignetteFooter
+                maxWidthClass={
+                  activeSection === 'oggi' || activeSection === 'flashcard'
+                    ? 'max-w-5xl'
+                    : 'max-w-7xl'
+                }
+              />
+            )}
           </main>
+
+          <MobileBottomNav
+            activeSection={activeSection}
+            navItems={visibleNavItems}
+            onSelectDiario={() => {
+              setMobileMenuOpen(false);
+              handleNavigate('oggi');
+            }}
+            onSelectNotesList={() => {
+              setMobileMenuOpen(false);
+              handleNavigate('appunti');
+            }}
+            onSelectCalendar={() => {
+              setMobileMenuOpen(false);
+              handleNavigate('calendario');
+            }}
+            onOpenMenu={() => setMobileMenuOpen((o) => !o)}
+            menuOpen={mobileMenuOpen}
+            badgeCount={activeExamsCount + dueFlashcardsCount}
+            hidden={keyboardOpen}
+          />
         </div>
       </div>
 
-      {/* Command Palette Ctrl+K (Orama + cmdk) */}
+      {/* Onboarding al primo avvio & modale personalizzazione profilo/moduli */}
+      <ProfileOnboardingModal
+        key={`${profile.id}-${onboardingDone}-${customizeOpen}`}
+        open={!showIntro && (!onboardingDone || customizeOpen)}
+        isFirstRun={!onboardingDone}
+        initialProfileId={profile.id}
+        initialUserName={studentName}
+        initialTheme={theme}
+        initialSections={enabledSections}
+        onClose={() => setCustomizeOpen(false)}
+        onComplete={handleCompleteOnboarding}
+      />
+
       <CommandPalette
         open={searchOpen}
+        navItems={visibleNavItems}
         onOpenChange={setSearchOpen}
         onNavigate={handleNavigate}
         onCreateNote={handleCreateNote}
@@ -257,12 +389,13 @@ export function App() {
         onExportBackup={handleQuickExport}
       />
 
-      {/* Modale Impostazioni, Backup JSON e Crediti */}
       <SettingsBackupModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         studentName={studentName}
         degreeTargetCfu={degreeTargetCfu}
+        profile={profile}
+        onOpenCustomize={() => setCustomizeOpen(true)}
       />
     </div>
   );

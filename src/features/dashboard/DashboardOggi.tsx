@@ -1,0 +1,262 @@
+import React, { useMemo } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  BookOpen,
+  Calendar,
+  GraduationCap,
+  Kanban,
+  Layers,
+  PenTool,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { db } from '@/core/db/database';
+import { daysUntil } from '@/shared/lib/utils';
+import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
+import type { ProfilePreset } from '@/shared/data/profiles';
+import { PomodoroWidget } from './PomodoroWidget';
+import { DashboardHero } from './components/DashboardHero';
+import { ModulesCarousel, type FeatureCardItem } from './components/ModulesCarousel';
+import { KpiStatsGrid, type DashboardStats } from './components/KpiStatsGrid';
+import { PostItBoard } from './components/PostItBoard';
+import { RecentNotesCard, UpcomingAgendaCard } from './components/RecentActivityWidgets';
+
+interface DashboardOggiProps {
+  studentName: string;
+  degreeTargetCfu: number;
+  profile: ProfilePreset;
+  navItems: NavItemConfig[];
+  enabledSections: SectionId[];
+  onNavigate: (section: SectionId, targetId?: string) => void;
+  onCreateNote: () => void;
+  onOpenSearch: () => void;
+  onOpenCustomize: () => void;
+}
+
+export const DashboardOggi: React.FC<DashboardOggiProps> = ({
+  studentName,
+  degreeTargetCfu,
+  profile,
+  navItems,
+  enabledSections,
+  onNavigate,
+  onCreateNote,
+  onOpenSearch,
+  onOpenCustomize,
+}) => {
+  const exams = useLiveQuery(() => db.exams.toArray(), []) ?? [];
+  const allNotes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), []) ?? [];
+  const notes = useMemo(() => allNotes.slice(0, 4), [allNotes]);
+  const whiteboards = useLiveQuery(() => db.whiteboards.toArray(), []) ?? [];
+  const quickNotes = useLiveQuery(() => db.quickNotes.orderBy('createdAt').reverse().toArray(), []) ?? [];
+  const flashcards = useLiveQuery(() => db.flashcards.toArray(), []) ?? [];
+  const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
+
+  const totalItems =
+    exams.length + allNotes.length + whiteboards.length + flashcards.length + events.length + quickNotes.length;
+
+  const stats: DashboardStats = useMemo(() => {
+    const passed = exams.filter((e) => e.status === 'passed' && e.grade !== null);
+    const totalCfu = passed.reduce((acc, e) => acc + e.cfu, 0);
+    const weightedSum = passed.reduce((acc, e) => acc + (e.grade ?? 0) * e.cfu, 0);
+    const weightedAvg = totalCfu > 0 ? weightedSum / totalCfu : 0;
+    const degreeBase = weightedAvg > 0 ? (weightedAvg * 110) / 30 : 0;
+
+    const upcoming = exams
+      .filter((e) => e.status !== 'passed' && e.examDate)
+      .map((e) => ({ exam: e, days: daysUntil(e.examDate) }))
+      .filter((x): x is { exam: (typeof exams)[number]; days: number } => x.days !== null && x.days >= 0)
+      .sort((a, b) => a.days - b.days);
+
+    const dueCards = flashcards.filter((f) => f.dueAt <= Date.now()).length;
+
+    return {
+      totalCfu,
+      weightedAvg,
+      degreeBase,
+      dueCards,
+      passedCount: passed.length,
+      activeExamsCount: exams.filter((e) => e.status !== 'passed').length,
+      notesCount: allNotes.length,
+      whiteboardsCount: whiteboards.length,
+      eventsCount: events.length,
+      nextExam: upcoming[0] ?? null,
+    };
+  }, [exams, flashcards, allNotes.length, whiteboards.length, events.length]);
+
+  const navMap = useMemo(
+    () => new Map(navItems.map((item) => [item.id, item])),
+    [navItems]
+  );
+
+  const allModuleCards: (FeatureCardItem & { sectionKey?: SectionId })[] = [
+    {
+      id: 'appunti',
+      sectionKey: 'appunti',
+      isIntro: false,
+      title: navMap.get('appunti')?.label ?? 'Smemo Note',
+      subtitle: navMap.get('appunti')?.tagline ?? 'Editor appunti a blocchi e documenti',
+      description: 'Scrivi con /comandi, checklist, tabelle ed esporta le tue note in Markdown.',
+      metric: `${allNotes.length} ${allNotes.length === 1 ? 'pagina' : 'pagine'}`,
+      engine: 'Smemo Note',
+      accentBg: 'bg-[#23B5D7] text-[#080808]',
+      accentSoft: 'bg-[#23B5D7]/20 text-[var(--smemo-text)]',
+      burst: 'blue',
+      icon: BookOpen,
+      cta: 'Apri',
+      onOpen: () => onNavigate('appunti'),
+    },
+    {
+      id: 'kanban',
+      sectionKey: 'kanban',
+      isIntro: false,
+      title: navMap.get('kanban')?.label ?? 'Smemo Bacheca',
+      subtitle: navMap.get('kanban')?.tagline ?? 'Organizzazione a colonne drag & drop',
+      description: 'Organizza attività, progetti o esami per stato e sposta le card al volo.',
+      metric: `${stats.activeExamsCount} attivi · ${stats.passedCount} completati`,
+      engine: 'Smemo Bacheca',
+      accentBg: 'bg-[#E75792] text-white',
+      accentSoft: 'bg-[#E75792]/18 text-[var(--smemo-text)]',
+      burst: 'red',
+      icon: Kanban,
+      cta: 'Apri',
+      onOpen: () => onNavigate('kanban'),
+    },
+    {
+      id: 'lavagna',
+      sectionKey: 'lavagna',
+      isIntro: false,
+      title: navMap.get('lavagna')?.label ?? 'Smemo Lavagna',
+      subtitle: navMap.get('lavagna')?.tagline ?? 'Disegno a mano libera, mappe e schemi',
+      description: 'Disegna mappe concettuali, diagrammi e schizzi liberi come su carta.',
+      metric: `${whiteboards.length} ${whiteboards.length === 1 ? 'lavagna' : 'lavagne'}`,
+      engine: 'Smemo Lavagna',
+      accentBg: 'bg-[#23B5D7] text-[#080808]',
+      accentSoft: 'bg-[#23B5D7]/20 text-[var(--smemo-text)]',
+      burst: 'blue',
+      icon: PenTool,
+      cta: 'Apri',
+      onOpen: () => onNavigate('lavagna'),
+    },
+    {
+      id: 'calendario',
+      sectionKey: 'calendario',
+      isIntro: false,
+      title: navMap.get('calendario')?.label ?? 'Smemo Calendario',
+      subtitle: navMap.get('calendario')?.tagline ?? 'Agenda impegni e scadenze',
+      description: 'Vista settimanale, mensile e lista per gestire la tua settimana senza stress.',
+      metric: `${events.length} impegni`,
+      engine: 'Smemo Calendario',
+      accentBg: 'bg-[#E75792] text-white',
+      accentSoft: 'bg-[#E75792]/18 text-[var(--smemo-text)]',
+      burst: 'red',
+      icon: Calendar,
+      cta: 'Apri',
+      onOpen: () => onNavigate('calendario'),
+    },
+    {
+      id: 'libretto',
+      sectionKey: 'libretto',
+      isIntro: false,
+      title: navMap.get('libretto')?.label ?? 'Smemo Libretto',
+      subtitle: navMap.get('libretto')?.tagline ?? 'Voti, media e grafici andamento',
+      description: 'Monitora i voti, calcola medie automatiche e visualizza i tuoi progressi.',
+      metric:
+        stats.weightedAvg > 0
+          ? `Media ${stats.weightedAvg.toFixed(2)}`
+          : `${stats.passedCount} registrati`,
+      engine: 'Smemo Libretto',
+      accentBg: 'bg-[#FEC502] text-[#080808]',
+      accentSoft: 'bg-[#FEC502]/30 text-[var(--smemo-text)]',
+      burst: 'yellow',
+      icon: GraduationCap,
+      cta: 'Apri',
+      onOpen: () => onNavigate('libretto'),
+    },
+    {
+      id: 'flashcard',
+      sectionKey: 'flashcard',
+      isIntro: false,
+      title: navMap.get('flashcard')?.label ?? 'Smemo Ripasso',
+      subtitle: navMap.get('flashcard')?.tagline ?? 'Schede a ripetizione spaziata',
+      description: 'Ripassa concetti, lingue o definizioni prima che inizi a dimenticarle.',
+      metric: `${stats.dueCards} schede pronte`,
+      engine: 'Smemo Ripasso',
+      accentBg: 'bg-[#FEC502] text-[#080808]',
+      accentSoft: 'bg-[#FEC502]/30 text-[var(--smemo-text)]',
+      burst: 'yellow',
+      icon: Layers,
+      cta: 'Apri',
+      onOpen: () => onNavigate('flashcard'),
+    },
+    {
+      id: 'ricerca',
+      isIntro: false,
+      title: 'Smemo Cerca',
+      subtitle: 'Ricerca istantanea Ctrl+K offline',
+      description: 'Trova in millisecondi qualsiasi nota, lavagna, evento o attività nel diario.',
+      metric: `${totalItems} elementi`,
+      engine: 'Smemo Cerca',
+      accentBg: 'bg-[#080808] text-[#FEC502]',
+      accentSoft: 'bg-[#23B5D7]/20 text-[var(--smemo-text)]',
+      burst: 'blue',
+      icon: Search,
+      cta: 'Apri',
+      onOpen: onOpenSearch,
+    },
+    {
+      id: 'customize',
+      isIntro: true,
+      title: 'Personalizza SMEMO',
+      subtitle: `Profilo attivo: ${profile.label}`,
+      description: 'Cambia profilo preimpostato o attiva/disattiva i singoli moduli quando vuoi.',
+      metric: `${enabledSections.length} moduli attivi`,
+      engine: 'Configurazione',
+      accentBg: 'bg-[#FEC502] text-[#080808]',
+      accentSoft: 'bg-[#FEC502] text-[#080808]',
+      burst: 'yellow',
+      icon: SlidersHorizontal,
+      cta: 'Personalizza',
+      onOpen: onOpenCustomize,
+    },
+  ];
+
+  const visibleCards = allModuleCards.filter(
+    (c) => !c.sectionKey || enabledSections.includes(c.sectionKey)
+  );
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8">
+      <DashboardHero
+        studentName={studentName}
+        profile={profile}
+        onCreateNote={onCreateNote}
+        onOpenCustomize={onOpenCustomize}
+      />
+
+      <KpiStatsGrid
+        stats={stats}
+        degreeTargetCfu={degreeTargetCfu}
+        profile={profile}
+        onNavigate={onNavigate}
+      />
+
+      <ModulesCarousel cards={visibleCards} />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <PostItBoard quickNotes={quickNotes} />
+          <RecentNotesCard notes={notes} onNavigate={onNavigate} />
+        </div>
+        <div className="space-y-6">
+          <PomodoroWidget />
+          <UpcomingAgendaCard
+            events={events}
+            activeExamsCount={stats.activeExamsCount}
+            onNavigate={onNavigate}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};

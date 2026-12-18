@@ -1,0 +1,303 @@
+import React, { useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  CheckCircle2,
+  Database,
+  Download,
+  HardDrive,
+  ShieldCheck,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  db,
+  exportWorkspaceBackup,
+  importWorkspaceBackup,
+  setSetting,
+} from '@/core/db/database';
+import { clearWorkspaceData } from '@/core/db/seed';
+import type { SmemoBackupPayload } from '@/core/db/types';
+import type { ProfilePreset } from '@/shared/data/profiles';
+import { SmemoWordmark, TricolorBar } from '@/shared/components/brand/BrandAssets';
+import { downloadTextFile } from '@/core/platform/fileDownload';
+
+interface SettingsBackupModalProps {
+  open: boolean;
+  onClose: () => void;
+  studentName: string;
+  degreeTargetCfu: number;
+  profile: ProfilePreset;
+  onOpenCustomize: () => void;
+}
+
+const SMEMO_MODULES_LIST = [
+  { name: 'Smemo Note', role: 'Editor appunti a blocchi e documenti' },
+  { name: 'Smemo Lavagna', role: 'Lavagna e schizzi a mano libera' },
+  { name: 'Smemo Bacheca', role: 'Organizzazione progetti, attività o esami drag & drop' },
+  { name: 'Smemo Libretto', role: 'Tabella voti, media e grafici andamento' },
+  { name: 'Smemo Calendario', role: 'Agenda impegni, lezioni e scadenze' },
+  { name: 'Smemo Ripasso', role: 'Schede di studio a ripetizione spaziata' },
+  { name: 'Smemo Cerca', role: 'Ricerca istantanea Ctrl+K offline' },
+  { name: 'Smemo Archiviazione', role: 'Database locale offline e backup .smemo.json' },
+];
+
+export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
+  open,
+  onClose,
+  studentName,
+  degreeTargetCfu,
+  profile,
+  onOpenCustomize,
+}) => {
+  const [nameInput, setNameInput] = useState(studentName);
+  const [cfuInput, setCfuInput] = useState(String(degreeTargetCfu));
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const counts = useLiveQuery(async () => {
+    const [notes, exams, whiteboards, events, flashcards, quickNotes] = await Promise.all([
+      db.notes.count(),
+      db.exams.count(),
+      db.whiteboards.count(),
+      db.calendarEvents.count(),
+      db.flashcards.count(),
+      db.quickNotes.count(),
+    ]);
+    return { notes, exams, whiteboards, events, flashcards, quickNotes };
+  }, []);
+
+  if (!open) return null;
+
+  const notify = (msg: string) => {
+    setStatusMsg(msg);
+    window.setTimeout(() => setStatusMsg(null), 3500);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await setSetting('studentName', nameInput.trim() || profile.defaultUserName);
+    if (profile.id === 'universita') {
+      const cfuNum = Math.max(60, Math.min(360, Number(cfuInput) || 180));
+      await setSetting('degreeTargetCfu', String(cfuNum));
+    }
+    notify('Impostazioni salvate in locale!');
+  };
+
+  const handleExport = async () => {
+    const payload = await exportWorkspaceBackup();
+    downloadTextFile(
+      `backup-${new Date().toISOString().slice(0, 10)}.smemo.json`,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    notify('Backup .smemo.json scaricato!');
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as SmemoBackupPayload;
+      await importWorkspaceBackup(parsed);
+      notify('Backup importato con successo!');
+    } catch {
+      notify('Errore: file .smemo.json non valido.');
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!window.confirm('Vuoi svuotare completamente i contenuti del diario locale?')) {
+      return;
+    }
+    await clearWorkspaceData();
+    notify('Contenuti eliminati. Il tuo diario è pulito!');
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="smemo-paper-card flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <TricolorBar className="h-[3px]" />
+
+        <div className="flex items-center justify-between border-b border-[var(--smemo-border)] px-6 py-4">
+          <div className="flex items-center gap-3">
+            <SmemoWordmark variant="black" size="sm" className="dark:brightness-0 dark:invert" />
+            <span className="rounded-md bg-[#FEC502] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#111111]">
+              {profile.emoji} {profile.shortLabel}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-[var(--smemo-text-muted)] hover:bg-black/10"
+            aria-label="Chiudi"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+          {statusMsg && (
+            <div className="flex items-center gap-2 rounded-md border border-[#080808] bg-[#FEC502] px-4 py-2.5 text-sm font-extrabold text-[#080808]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{statusMsg}</span>
+            </div>
+          )}
+
+          {/* Stato Privacy & Storage */}
+          <div className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-4">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#23B5D7]" />
+              <div className="space-y-1 text-sm">
+                <p className="font-extrabold text-[var(--smemo-text)]">
+                  100% Privacy-First · Local-First · Offline
+                </p>
+                <p className="text-[var(--smemo-text-muted)]">
+                  Tutti i tuoi dati restano salvati solo su questo dispositivo. Per trasferirli tra
+                  PC e smartphone usa il backup <code>.smemo.json</code>.
+                </p>
+                {counts && (
+                  <div className="flex flex-wrap gap-2 pt-2 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      <Database className="h-3.5 w-3.5 text-[#23B5D7]" />
+                      {counts.notes} Note
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.exams} Elementi Bacheca/Libretto
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.whiteboards} Lavagne
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.events} Eventi
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.flashcards} Schede Ripasso
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Profilo & Personalizzazione Interfaccia */}
+          <form onSubmit={handleSaveProfile} className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                Profilo & Interfaccia
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCustomize();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border-strong)] bg-[#FEC502] px-3 py-1 text-xs font-bold uppercase text-[#111111]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Cambia Profilo / Moduli
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Nome o titolo diario"
+                className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-medium outline-none focus:border-[var(--smemo-ink)] sm:col-span-2"
+              />
+              {profile.id === 'universita' && (
+                <input
+                  type="number"
+                  min={60}
+                  max={360}
+                  value={cfuInput}
+                  onChange={(e) => setCfuInput(e.target.value)}
+                  placeholder="Target CFU"
+                  className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-medium outline-none focus:border-[var(--smemo-ink)]"
+                />
+              )}
+            </div>
+            <button
+              type="submit"
+              className="rounded-md bg-[#111111] px-4 py-2 text-xs font-bold uppercase text-[#FEC502] transition hover:opacity-90"
+            >
+              Salva Nome
+            </button>
+          </form>
+
+          {/* Backup & Portabilità */}
+          <div className="space-y-3">
+            <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+              <HardDrive className="h-4 w-4" />
+              Portabilità & Gestione Dati
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="smemo-pop-btn flex items-center justify-center gap-2 bg-[#FEC502] px-4 py-2.5 text-xs font-black uppercase text-[#080808]"
+              >
+                <Download className="h-4 w-4" />
+                Esporta .smemo.json
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="flex items-center justify-center gap-2 rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-4 py-2.5 text-xs font-bold uppercase transition hover:border-[var(--smemo-ink)]"
+              >
+                <Upload className="h-4 w-4 text-[#23B5D7]" />
+                Importa Backup JSON
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={handleImportFile}
+              />
+
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="flex items-center justify-center gap-2 rounded-md border border-[#DA2222]/50 bg-[#DA2222]/8 px-4 py-2.5 text-xs font-bold uppercase text-[#DA2222] transition hover:bg-[#DA2222] hover:text-white sm:col-span-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                Svuota Tutti i Contenuti
+              </button>
+            </div>
+          </div>
+
+          {/* Moduli SMEMO */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+              Moduli SMEMO Integrati
+            </h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {SMEMO_MODULES_LIST.map((c) => (
+                <div
+                  key={c.name}
+                  className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-xs"
+                >
+                  <div className="font-extrabold">{c.name}</div>
+                  <div className="mt-0.5 text-[var(--smemo-text-muted)]">{c.role}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,248 @@
+import React, { useMemo, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus } from 'lucide-react';
+import { db } from '@/core/db/database';
+import type { ExamItem, ExamStatus } from '@/core/db/types';
+import type { ProfilePresetId } from '@/shared/data/profiles';
+import { getKanbanCopy } from '@/shared/data/profileCopy';
+import { cn, uid } from '@/shared/lib/utils';
+import { KANBAN_COLUMNS, type KanbanColumnConfig } from './constants';
+import { ExamCardView } from './components/ExamCard';
+import { KanbanColumn } from './components/KanbanColumn';
+import {
+  AddExamModal,
+  RecordGradeModal,
+  type NewExamFormData,
+} from './components/KanbanModals';
+
+interface KanbanModuleProps {
+  profileId: ProfilePresetId;
+}
+
+export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
+  const copy = useMemo(() => getKanbanCopy(profileId), [profileId]);
+  const columns: KanbanColumnConfig[] = useMemo(
+    () =>
+      KANBAN_COLUMNS.map((col) => ({
+        ...col,
+        title: copy.columns[col.id].title,
+        subtitle: copy.columns[col.id].subtitle,
+      })),
+    [copy]
+  );
+
+  const exams = useLiveQuery(() => db.exams.orderBy('order').toArray(), []) ?? [];
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [gradePromptExam, setGradePromptExam] = useState<ExamItem | null>(null);
+  const [mobileColumnFilter, setMobileColumnFilter] = useState<'all' | ExamStatus>('all');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+  );
+
+  const grouped = useMemo(() => {
+    const map: Record<ExamStatus, ExamItem[]> = {
+      todo: [],
+      studying: [],
+      booked: [],
+      passed: [],
+    };
+    for (const ex of exams) {
+      map[ex.status]?.push(ex);
+    }
+    return map;
+  }, [exams]);
+
+  const activeExam = exams.find((e) => e.id === activeId) ?? null;
+
+  const moveExamToStatus = async (examId: string, nextStatus: ExamStatus) => {
+    const target = exams.find((e) => e.id === examId);
+    if (!target || target.status === nextStatus) return;
+
+    if (nextStatus === 'passed' && copy.promptGradeOnDone && target.grade === null) {
+      setGradePromptExam(target);
+      return;
+    }
+
+    await db.exams.update(examId, {
+      status: nextStatus,
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(String(event.active.id));
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    setActiveId(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const overId = String(over.id);
+    let targetStatus: ExamStatus | null = null;
+
+    if (columns.some((c) => c.id === overId)) {
+      targetStatus = overId as ExamStatus;
+    } else {
+      const overExam = exams.find((e) => e.id === overId);
+      if (overExam) targetStatus = overExam.status;
+    }
+
+    if (targetStatus) {
+      await moveExamToStatus(String(active.id), targetStatus);
+    }
+  };
+
+  const handleConfirmGrade = async (grade: number, cumLaude: boolean) => {
+    if (!gradePromptExam) return;
+    await db.exams.update(gradePromptExam.id, {
+      status: 'passed',
+      grade,
+      cumLaude,
+      updatedAt: Date.now(),
+    });
+    setGradePromptExam(null);
+  };
+
+  const handleAddExam = async (data: NewExamFormData) => {
+    await db.exams.add({
+      id: uid('exam'),
+      name: data.name,
+      professor: data.professor,
+      cfu: copy.showCfu ? data.cfu : 1,
+      semester: copy.columns[data.status].title,
+      status: data.status,
+      grade: null,
+      cumLaude: false,
+      examDate: data.examDate,
+      priority: data.priority,
+      notes: data.notes,
+      order: exams.length,
+      updatedAt: Date.now(),
+    });
+    setShowAdd(false);
+  };
+
+  const handleDeleteExam = async (id: string) => {
+    if (!window.confirm(copy.deleteConfirm)) return;
+    await db.exams.delete(id);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">
+            {copy.title}
+          </h1>
+          <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowAdd(true)}
+          className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
+        >
+          <Plus className="h-4 w-4" />
+          {copy.addButton}
+        </button>
+      </div>
+
+      {/* Filtro rapido colonne per smartphone */}
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileColumnFilter('all')}
+          className={cn(
+            'shrink-0 rounded-md border px-3 py-1.5 text-xs font-semibold uppercase',
+            mobileColumnFilter === 'all'
+              ? 'border-[#111111] bg-[#111111] text-[#FEC502]'
+              : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
+          )}
+        >
+          Tutte ({exams.length})
+        </button>
+        {columns.map((col) => (
+          <button
+            key={col.id}
+            type="button"
+            onClick={() => setMobileColumnFilter(col.id)}
+            className={cn(
+              'shrink-0 rounded-md border px-3 py-1.5 text-xs font-semibold uppercase',
+              mobileColumnFilter === col.id
+                ? 'border-[#111111] bg-[#FEC502] font-bold text-[#111111]'
+                : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
+            )}
+          >
+            {col.title} ({grouped[col.id].length})
+          </button>
+        ))}
+      </div>
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {columns.map((col) => {
+            const hiddenOnMobile =
+              mobileColumnFilter !== 'all' && mobileColumnFilter !== col.id;
+            return (
+              <div key={col.id} className={cn(hiddenOnMobile && 'hidden md:block')}>
+                <KanbanColumn
+                  column={col}
+                  allColumns={columns}
+                  showCfu={copy.showCfu}
+                  gradeMax={copy.gradeMax}
+                  items={grouped[col.id]}
+                  onDelete={handleDeleteExam}
+                  onQuickMove={moveExamToStatus}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <DragOverlay>
+          {activeExam ? (
+            <ExamCardView
+              exam={activeExam}
+              columns={columns}
+              showCfu={copy.showCfu}
+              gradeMax={copy.gradeMax}
+              isOverlay
+            />
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      <AddExamModal
+        open={showAdd}
+        copy={copy}
+        onClose={() => setShowAdd(false)}
+        onSubmit={handleAddExam}
+      />
+
+      <RecordGradeModal
+        exam={gradePromptExam}
+        copy={copy}
+        onClose={() => setGradePromptExam(null)}
+        onConfirm={handleConfirmGrade}
+      />
+    </div>
+  );
+};
