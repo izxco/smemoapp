@@ -259,7 +259,7 @@ export const ShopModule: React.FC = () => {
                 <div className="flex items-center gap-4 sm:contents">
                   <div className="relative w-20 shrink-0 overflow-hidden rounded-md border border-[var(--smemo-border-strong)] bg-[#111111] shadow-sm sm:w-28">
                     <img
-                      src="/smemo-cover.jpg"
+                      src="./smemo-cover.jpg"
                       alt="Copertina Smemo 27 All Black"
                       className="block aspect-[597/814] w-full object-cover"
                     />

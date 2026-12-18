@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Build SMEMO (Static + PWA)
         run: npm run build
 
