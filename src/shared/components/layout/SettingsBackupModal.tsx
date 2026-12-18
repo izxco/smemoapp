@@ -39,6 +39,7 @@ const SMEMO_MODULES_LIST = [
   { name: 'Smemo Libretto', role: 'Tabella voti, media e grafici andamento' },
   { name: 'Smemo Calendario', role: 'Agenda impegni, lezioni e scadenze' },
   { name: 'Smemo Ripasso', role: 'Schede di studio a ripetizione spaziata' },
+  { name: 'Smemo Shop', role: 'Store ufficiale smemoranda.it integrato in app' },
   { name: 'Smemo Cerca', role: 'Ricerca istantanea Ctrl+K offline' },
   { name: 'Smemo Archiviazione', role: 'Database locale offline e backup .smemo.json' },
 ];

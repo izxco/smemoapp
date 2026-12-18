@@ -8,6 +8,7 @@ import {
   Layers,
   PenTool,
   Search,
+  ShoppingBag,
   SlidersHorizontal,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
@@ -188,6 +189,22 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
       icon: Layers,
       cta: 'Apri',
       onOpen: () => onNavigate('flashcard'),
+    },
+    {
+      id: 'shop',
+      sectionKey: 'shop',
+      isIntro: false,
+      title: navMap.get('shop')?.label ?? 'Smemo Shop',
+      subtitle: navMap.get('shop')?.tagline ?? 'Diari, agende, zaini e accessori su smemoranda.it',
+      description: 'Sfoglia lo store ufficiale Smemoranda direttamente dentro l’app.',
+      metric: 'smemoranda.it',
+      engine: 'Smemo Shop',
+      accentBg: 'bg-[#FEC502] text-[#111111]',
+      accentSoft: 'bg-[#FEC502]/30 text-[var(--smemo-text)]',
+      burst: 'yellow',
+      icon: ShoppingBag,
+      cta: 'Visita',
+      onOpen: () => onNavigate('shop'),
     },
     {
       id: 'ricerca',

@@ -49,6 +49,9 @@ const CalendarModule = lazy(() =>
 const FlashcardModule = lazy(() =>
   import('@/features/flashcards/FlashcardModule').then((m) => ({ default: m.FlashcardModule }))
 );
+const ShopModule = lazy(() =>
+  import('@/features/shop/ShopModule').then((m) => ({ default: m.ShopModule }))
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -287,7 +290,13 @@ export function App() {
             </div>
           )}
 
-          <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6">
+          <main
+            className={
+              activeSection === 'shop'
+                ? 'flex-1 overflow-hidden p-0 lg:overflow-y-auto lg:p-6'
+                : 'flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6'
+            }
+          >
             <ErrorBoundary>
               <Suspense fallback={<ModuleLoader />}>
                 {activeSection === 'oggi' && (
@@ -327,11 +336,14 @@ export function App() {
                   <CalendarModule isDark={isDark} profileId={profile.id} />
                 )}
                 {activeSection === 'flashcard' && <FlashcardModule />}
+                {activeSection === 'shop' && <ShopModule />}
               </Suspense>
             </ErrorBoundary>
 
-            {/* Footer discreto con vignetta del giorno (solo su viste scrollabili, omesso su Note/Lavagna) */}
-            {activeSection !== 'appunti' && activeSection !== 'lavagna' && (
+            {/* Footer discreto con vignetta del giorno (solo su viste scrollabili, omesso su Note/Lavagna/Shop) */}
+            {activeSection !== 'appunti' &&
+              activeSection !== 'lavagna' &&
+              activeSection !== 'shop' && (
               <SmemoVignetteFooter
                 maxWidthClass={
                   activeSection === 'oggi' || activeSection === 'flashcard'

@@ -5,7 +5,8 @@ export type SectionId =
   | 'kanban'
   | 'libretto'
   | 'calendario'
-  | 'flashcard';
+  | 'flashcard'
+  | 'shop';
 
 export interface NavItemConfig {
   id: SectionId;
@@ -56,5 +57,11 @@ export const NAV_ITEMS: NavItemConfig[] = [
     label: 'Smemo Ripasso',
     shortLabel: 'Ripasso',
     tagline: 'Schede di studio a ripetizione spaziata',
+  },
+  {
+    id: 'shop',
+    label: 'Smemo Shop',
+    shortLabel: 'Shop',
+    tagline: 'Diari, agende, zaini e accessori ufficiali su smemoranda.it',
   },
 ];

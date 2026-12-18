@@ -8,6 +8,7 @@ import {
   PenTool,
   Search,
   Settings,
+  ShoppingBag,
   SlidersHorizontal,
   Sun,
   X,
@@ -44,6 +45,7 @@ const sectionIconMap: Record<SectionId, React.ComponentType<{ className?: string
   libretto: GraduationCap,
   calendario: Calendar,
   flashcard: Layers,
+  shop: ShoppingBag,
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({

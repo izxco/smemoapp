@@ -13,6 +13,7 @@ import {
   PenTool,
   Plus,
   Search,
+  ShoppingBag,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -52,6 +53,7 @@ const SECTION_ICONS: Record<SectionId, React.ComponentType<{ className?: string 
   libretto: GraduationCap,
   calendario: Calendar,
   flashcard: Layers,
+  shop: ShoppingBag,
 };
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({

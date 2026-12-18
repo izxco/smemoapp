@@ -17,6 +17,7 @@ describe('Profili preimpostati e personalizzazione interfaccia', () => {
     ]);
     for (const preset of PROFILE_PRESETS) {
       expect(preset.defaultSections).toContain('oggi');
+      expect(preset.defaultSections).toContain('shop');
     }
   });
 
