@@ -4,6 +4,8 @@ import {
   ChevronDown,
   Search,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { type NavItemConfig, type SectionId } from '@/shared/types/navigation';
 import {
@@ -22,6 +24,8 @@ interface TopHeaderProps {
   navItems: NavItemConfig[];
   isDark: boolean;
   profile: ProfilePreset;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   onSelectHome: () => void;
   onQuickSwitchProfile: (id: ProfilePresetId) => void;
   onOpenCustomize: () => void;
@@ -33,6 +37,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   navItems,
   isDark,
   profile,
+  soundEnabled,
+  onToggleSound,
   onSelectHome,
   onQuickSwitchProfile,
   onOpenCustomize,
@@ -95,15 +101,35 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         )}
       </div>
 
-      {/* Destra: Azioni essenziali con target touch 40px puliti */}
+      {/* Destra: Azioni essenziali con target touch 36px/40px puliti */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--smemo-text)] transition hover:bg-black/5 active:scale-95 dark:hover:bg-white/10 lg:hidden"
+          className="smemo-spring-press flex h-9 w-9 items-center justify-center rounded-full text-[var(--smemo-text)] transition hover:bg-black/5 dark:hover:bg-white/10 lg:hidden"
           aria-label="Cerca nel diario"
         >
           <Search className="h-[18px] w-[18px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleSound}
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? 'Disattiva effetti sonori' : 'Attiva effetti sonori'}
+          title={soundEnabled ? 'Audio tattile attivo (clicca per disattivare)' : 'Attiva audio tattile'}
+          className={cn(
+            'smemo-spring-press flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+            soundEnabled
+              ? 'border-[#111111] bg-[#FEC502] text-[#111111] shadow-[1px_1px_0px_#111111] dark:border-[#FEC502]'
+              : 'border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] hover:border-[var(--smemo-border-strong)] hover:text-[var(--smemo-text)]'
+          )}
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-4 w-4" />
+          ) : (
+            <VolumeX className="h-4 w-4" />
+          )}
         </button>
 
         <div ref={dropdownRef} className="relative">

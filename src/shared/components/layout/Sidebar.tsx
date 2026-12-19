@@ -21,6 +21,11 @@ import {
   SmemoWordmark,
   TricolorBar,
 } from '@/shared/components/brand/BrandAssets';
+import {
+  ModuleStickerIcon,
+  ScallopedBadge,
+} from '@/shared/components/brand/SmemoStickers';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
 
 interface SidebarProps {
   activeSection: SectionId;
@@ -78,10 +83,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const getBadge = (id: SectionId) => {
     if (id === 'flashcard' && dueFlashcardsCount > 0) {
-      return { text: String(dueFlashcardsCount), color: 'bg-[#E75792] text-white' };
+      return { text: String(dueFlashcardsCount), color: 'bg-[#E75792] text-white', variant: 'pink' as const };
     }
     if (id === 'kanban' && activeExamsCount > 0) {
-      return { text: String(activeExamsCount), color: 'bg-[#FEC502] text-[#111111]' };
+      return { text: String(activeExamsCount), color: 'bg-[#FEC502] text-[#111111]', variant: 'yellow' as const };
     }
     return null;
   };
@@ -135,7 +140,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-1">
             {navItems.map((item) => {
-              const Icon = sectionIconMap[item.id];
               const isActive = activeSection === item.id;
               const badge = getBadge(item.id);
 
@@ -143,9 +147,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSelectSection(item.id)}
+                  onClick={() => {
+                    playSmemoSound('pop');
+                    onSelectSection(item.id);
+                  }}
                   className={cn(
-                    'group flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    'smemo-spring-press group flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-[var(--smemo-sidebar-active-bg)] font-semibold text-[var(--smemo-sidebar-active-text)]'
                       : isDarkSidebar
@@ -154,7 +161,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 >
                   <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <ModuleStickerIcon
+                      section={item.id}
+                      className="h-6 w-6 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                    />
                     <span>{item.label}</span>
                   </span>
                   {badge && (
@@ -297,20 +307,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 I tuoi moduli
               </div>
               <div className="grid grid-cols-2 gap-3">
-                {navItems.map((item) => {
-                  const Icon = sectionIconMap[item.id];
+                {navItems.map((item, idx) => {
                   const isActive = activeSection === item.id;
                   const badge = getBadge(item.id);
+                  const stripeColors = ['#FEC502', '#23B5D7', '#E75792'];
+                  const stripe = stripeColors[idx % stripeColors.length];
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => {
+                        playSmemoSound('pop');
                         onSelectSection(item.id);
                         onCloseMobile();
                       }}
+                      style={{ animationDelay: `${idx * 30}ms` }}
                       className={cn(
-                        'relative flex flex-col items-start rounded-lg border p-3.5 text-left transition active:scale-[0.98]',
+                        'smemo-pop-in smemo-spring-card relative flex flex-col items-start overflow-hidden rounded-lg border p-3.5 text-left',
                         isActive
                           ? 'border-[#111111] bg-[#FEC502] text-[#111111]'
                           : isDarkPage
@@ -318,28 +331,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
                       )}
                     >
-                      <div className="flex w-full items-center justify-between">
+                      {!isActive && (
                         <span
-                          className={cn(
-                            'flex h-9 w-9 items-center justify-center rounded-md',
-                            isActive
-                              ? 'bg-[#111111] text-[#FEC502]'
-                              : isDarkPage
-                                ? 'bg-white/10 text-[#fafafa]'
-                                : 'bg-[var(--smemo-bg)] text-[var(--smemo-text)]'
-                          )}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </span>
+                          className="absolute inset-x-0 top-0 h-1"
+                          style={{ backgroundColor: stripe }}
+                        />
+                      )}
+                      <div className="flex w-full items-center justify-between pt-0.5">
+                        <ModuleStickerIcon section={item.id} className="h-12 w-12" />
                         {badge && (
-                          <span
-                            className={cn(
-                              'rounded-md px-1.5 py-0.5 text-[10px] font-bold',
-                              badge.color
-                            )}
-                          >
-                            {badge.text}
-                          </span>
+                          <ScallopedBadge
+                            variant={badge.variant}
+                            size="sm"
+                            value={badge.text}
+                            tilt={idx % 2 === 0 ? 'right' : 'left'}
+                          />
                         )}
                       </div>
                       <div className="font-display mt-3 w-full truncate text-[15px] uppercase leading-tight">

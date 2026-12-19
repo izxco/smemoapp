@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { openExternalUrl } from '@/core/platform/externalBrowser';
 import { useIsDesktopViewport } from '@/core/platform/useMobileViewport';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
 
 const SMEMORANDA_HOME_URL = 'https://smemoranda.it/';
 
@@ -152,6 +153,7 @@ export const ShopModule: React.FC = () => {
   };
 
   const handleSwitchMode = (mode: ShopViewMode) => {
+    playSmemoSound('pop');
     setUserPreferredMode(mode);
     if (mode === 'web') {
       setLoading(true);
@@ -193,7 +195,7 @@ export const ShopModule: React.FC = () => {
               role="tab"
               aria-selected={viewMode === 'vetrina'}
               onClick={() => handleSwitchMode('vetrina')}
-              className={`inline-flex h-full items-center gap-1 rounded px-2 text-[11px] font-semibold transition ${
+              className={`smemo-spring-press inline-flex h-full items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${
                 viewMode === 'vetrina'
                   ? 'bg-[var(--smemo-ink)] text-[var(--smemo-bg)]'
                   : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
@@ -207,7 +209,7 @@ export const ShopModule: React.FC = () => {
               role="tab"
               aria-selected={viewMode === 'web'}
               onClick={() => handleSwitchMode('web')}
-              className={`inline-flex h-full items-center gap-1 rounded px-2 text-[11px] font-semibold transition ${
+              className={`smemo-spring-press inline-flex h-full items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${
                 viewMode === 'web'
                   ? 'bg-[var(--smemo-ink)] text-[var(--smemo-bg)]'
                   : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
@@ -311,14 +313,19 @@ export const ShopModule: React.FC = () => {
                       href={cat.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group flex flex-col justify-between gap-3 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-3.5 transition hover:border-[var(--smemo-ink)] sm:p-4"
+                      onClick={() => playSmemoSound('pop')}
+                      className="smemo-spring-card group relative flex flex-col justify-between gap-3 overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-3.5 hover:border-[var(--smemo-ink)] dark:hover:border-[#FEC502] sm:p-4"
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <span
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: cat.accent }}
+                      />
+                      <div className="flex items-start justify-between gap-2 pt-0.5">
                         <span
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#111111]/15"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#111111]/20"
                           style={{ backgroundColor: cat.accent, color: cat.accentText }}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-5 w-5" />
                         </span>
                         <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--smemo-text-muted)] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--smemo-text)]" />
                       </div>

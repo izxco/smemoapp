@@ -16,6 +16,8 @@ import type { ExamItem, ExamStatus } from '@/core/db/types';
 import type { ProfilePresetId } from '@/shared/data/profiles';
 import { getKanbanCopy } from '@/shared/data/profileCopy';
 import { cn, uid } from '@/shared/lib/utils';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { SparkleBurst } from '@/shared/components/brand/SmemoStickers';
 import { KANBAN_COLUMNS, type KanbanColumnConfig } from './constants';
 import { ExamCardView } from './components/ExamCard';
 import { KanbanColumn } from './components/KanbanColumn';
@@ -46,6 +48,12 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
   const [showAdd, setShowAdd] = useState(false);
   const [gradePromptExam, setGradePromptExam] = useState<ExamItem | null>(null);
   const [mobileColumnFilter, setMobileColumnFilter] = useState<'all' | ExamStatus>('all');
+  const [goalBurstKey, setGoalBurstKey] = useState(0);
+
+  const triggerGoalCelebration = () => {
+    playSmemoSound('check');
+    setGoalBurstKey((k) => k + 1);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -73,6 +81,10 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
     if (nextStatus === 'passed' && copy.promptGradeOnDone && target.grade === null) {
       setGradePromptExam(target);
       return;
+    }
+
+    if (nextStatus === 'passed') {
+      triggerGoalCelebration();
     }
 
     await db.exams.update(examId, {
@@ -113,6 +125,7 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
       cumLaude,
       updatedAt: Date.now(),
     });
+    triggerGoalCelebration();
     setGradePromptExam(null);
   };
 
@@ -142,7 +155,12 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <SparkleBurst
+          triggerKey={goalBurstKey}
+          label="Obiettivo raggiunto!"
+          accentColor="#FEC502"
+        />
         <div>
           <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">
             {copy.title}

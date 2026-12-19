@@ -1,9 +1,13 @@
 import React, { useRef } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import type { SectionId } from '@/shared/types/navigation';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { ModuleStickerIcon } from '@/shared/components/brand/SmemoStickers';
 
 export interface FeatureCardItem {
   id: string;
+  sectionKey?: SectionId;
   isIntro: boolean;
   title: string;
   subtitle: string;
@@ -46,16 +50,22 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
         <div className="hidden items-center gap-1.5 sm:flex">
           <button
             type="button"
-            onClick={() => scrollCarousel(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+            onClick={() => {
+              playSmemoSound('pop');
+              scrollCarousel(-1);
+            }}
+            className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
             aria-label="Scorri a sinistra"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             type="button"
-            onClick={() => scrollCarousel(1)}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+            onClick={() => {
+              playSmemoSound('pop');
+              scrollCarousel(1);
+            }}
+            className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
             aria-label="Scorri a destra"
           >
             <ChevronRight className="h-4 w-4" />
@@ -74,24 +84,46 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
             <button
               key={card.id}
               type="button"
-              onClick={card.onOpen}
+              onClick={() => {
+                playSmemoSound('pop');
+                card.onOpen();
+              }}
               className={cn(
-                'group relative flex w-[248px] shrink-0 snap-start flex-col justify-between rounded-lg border p-4 text-left transition sm:w-[272px] sm:p-5',
+                'smemo-spring-card group relative flex w-[252px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-lg border p-4 text-left sm:w-[276px] sm:p-5',
                 isIntro
-                  ? 'border-[#111111] bg-[#111111] text-white hover:opacity-95'
-                  : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] hover:border-[var(--smemo-ink)]'
+                  ? 'border-[#111111] bg-[#111111] text-white dark:border-[#FEC502]/60'
+                  : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] hover:border-[var(--smemo-ink)] dark:hover:border-[#FEC502]'
               )}
             >
+              {!isIntro && (
+                <span
+                  className={cn(
+                    'absolute inset-x-0 top-0 h-1',
+                    card.burst === 'yellow'
+                      ? 'bg-[#FEC502]'
+                      : card.burst === 'blue'
+                        ? 'bg-[#23B5D7]'
+                        : 'bg-[#E75792]'
+                  )}
+                />
+              )}
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      'flex h-9 w-9 items-center justify-center rounded-md',
-                      isIntro ? 'bg-[#FEC502] text-[#111111]' : card.accentBg
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  {card.sectionKey ? (
+                    <ModuleStickerIcon
+                      section={card.sectionKey}
+                      className="h-14 w-14 drop-shadow-[1.5px_1.5px_0px_rgba(17,17,17,0.2)] transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+                    />
+                  ) : (
+                    <span
+                      className={cn(
+                        'flex h-12 w-12 items-center justify-center rounded-lg border border-[#111111]/20',
+                        isIntro ? 'bg-[#FEC502] text-[#111111]' : card.accentBg
+                      )}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </span>
+                  )}
                   <span
                     className={cn(
                       'rounded-md px-2 py-0.5 text-[11px] font-medium',

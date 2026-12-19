@@ -50,6 +50,14 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  /* Fisica elastica tattile stile sticker/arcade */
+  --smemo-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017,
+    1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%,
+    1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+    0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --smemo-spring-snappy: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-theme="giallo-pop"] {
@@ -124,14 +132,25 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Sfondo a quadretti minimalista stile agenda cartacea (24px × 24px) */
+/* Sfondo a quadretti minimalista con accenti pop SMEMO (24px × 24px) */
 .smemo-grid-bg {
   background-color: var(--smemo-bg);
   background-image:
+    radial-gradient(circle at 8% 12%, rgba(254, 197, 2, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 92% 18%, rgba(35, 181, 215, 0.08) 0%, transparent 36%),
+    radial-gradient(circle at 82% 88%, rgba(231, 87, 146, 0.07) 0%, transparent 40%),
     linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: -1px -1px;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+  background-position: 0 0, 0 0, 0 0, -1px -1px, -1px -1px;
+}
+[data-theme="dark-punk"] .smemo-grid-bg {
+  background-image:
+    radial-gradient(circle at 10% 12%, rgba(254, 197, 2, 0.07) 0%, transparent 36%),
+    radial-gradient(circle at 90% 20%, rgba(35, 181, 215, 0.07) 0%, transparent 36%),
+    radial-gradient(circle at 80% 88%, rgba(231, 87, 146, 0.06) 0%, transparent 38%),
+    linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
 }
 
 /* Foglio quadrettato con sottile linea di margine rosa da quaderno */
@@ -164,27 +183,192 @@ body,
   box-shadow: var(--smemo-shadow-soft);
 }
 
-/* CTA primaria: l'unico punto con micro-accento offset 2px stile Smemo */
+/* CTA primaria: color-snap istantaneo + geometria elastica stile sticker */
 .smemo-pop-btn {
   border: 1px solid #111111;
   border-radius: 6px;
   box-shadow: 2px 2px 0px 0px #111111;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  transition:
+    transform 0.42s var(--smemo-spring),
+    box-shadow 0.42s var(--smemo-spring),
+    background-color 0s linear,
+    color 0s linear;
 }
 [data-theme="dark-punk"] .smemo-pop-btn {
   border-color: #fec502;
   box-shadow: 2px 2px 0px 0px rgba(254, 197, 2, 0.45);
 }
 .smemo-pop-btn:hover {
-  transform: translate(-1px, -1px);
+  transform: translate(-1px, -1.5px) rotate(-0.8deg);
   box-shadow: 3px 3px 0px 0px #111111;
 }
 [data-theme="dark-punk"] .smemo-pop-btn:hover {
-  box-shadow: 3px 3px 0px 0px rgba(254, 197, 2, 0.55);
+  box-shadow: 3px 3px 0px 0px rgba(254, 197, 2, 0.62);
 }
 .smemo-pop-btn:active {
-  transform: translate(1px, 1px);
+  transform: scale(0.92, 0.95) translate(1px, 1px);
   box-shadow: 1px 1px 0px 0px #111111;
+}
+[data-theme="dark-punk"] .smemo-pop-btn:active {
+  box-shadow: 1px 1px 0px 0px rgba(254, 197, 2, 0.45);
+}
+
+/* Card tattile elastica con color-snap e micro-tilt all'hover */
+.smemo-spring-card {
+  transition:
+    transform 0.42s var(--smemo-spring),
+    box-shadow 0.42s var(--smemo-spring),
+    border-color 0s linear,
+    background-color 0s linear,
+    color 0s linear;
+}
+.smemo-spring-card:hover {
+  transform: translateY(-2px) rotate(-0.6deg);
+  box-shadow: 2px 2px 0px 0px var(--smemo-ink);
+}
+[data-theme="dark-punk"] .smemo-spring-card:hover {
+  box-shadow: 2px 2px 0px 0px rgba(254, 197, 2, 0.35);
+}
+.smemo-spring-card:active {
+  transform: scale(0.97, 0.98) translateY(0px) rotate(0deg);
+  box-shadow: 1px 1px 0px 0px var(--smemo-ink);
+}
+[data-theme="dark-punk"] .smemo-spring-card:active {
+  box-shadow: 1px 1px 0px 0px rgba(254, 197, 2, 0.25);
+}
+
+/* Squash-and-stretch rapido per tab, pillole e bottoni secondari */
+.smemo-spring-press {
+  transition: transform 0.36s var(--smemo-spring);
+}
+.smemo-spring-press:active {
+  transform: scale(0.91, 0.95);
+}
+
+/* Entrata elastica scaglionata per menu mobile e sticker */
+@keyframes smemo-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) rotate(-2deg) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+  }
+}
+.smemo-pop-in {
+  animation: smemo-pop-in 0.42s var(--smemo-spring) both;
+}
+
+/* Oscillazione morbida cronometro attivo */
+@keyframes smemo-wiggle {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.smemo-wiggle {
+  animation: smemo-wiggle 1.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Esplosione sparkle 4-punte */
+@keyframes smemo-sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(var(--sx, 12px), var(--sy, -14px)) scale(1.15) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--sx, 12px) * 1.45), calc(var(--sy, -14px) * 1.45)) scale(0.3) rotate(55deg);
+  }
+}
+.smemo-sparkle-pop {
+  animation: smemo-sparkle-pop 620ms var(--smemo-spring-snappy) forwards;
+}
+
+/* Micro-etichetta ironica volante */
+@keyframes smemo-float-tag {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.82) rotate(-3deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.04) rotate(2deg);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -22px) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px) scale(0.94) rotate(-1deg);
+  }
+}
+.smemo-float-tag {
+  animation: smemo-float-tag 950ms ease-out forwards;
+}
+
+/* Disegno elastico segno di spunta SVG */
+@keyframes smemo-check-draw {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.smemo-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: smemo-check-draw 280ms var(--smemo-spring-snappy) forwards;
+}
+
+/* Salto celebrativo badge XP / Streak */
+@keyframes smemo-xp-hop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-7px) scale(1.12) rotate(-2deg);
+  }
+  70% {
+    transform: translateY(1px) scale(0.96) rotate(1deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+.smemo-xp-hop {
+  animation: smemo-xp-hop 480ms var(--smemo-spring) both;
+}
+
+/* Rispetto accessibilità: disattiva tilt/oscillazioni e riduce transizioni */
+@media (prefers-reduced-motion: reduce) {
+  .smemo-pop-in,
+  .smemo-wiggle,
+  .smemo-sparkle-pop,
+  .smemo-float-tag,
+  .smemo-check-draw,
+  .smemo-xp-hop {
+    animation: none !important;
+  }
+  .smemo-pop-btn,
+  .smemo-spring-card,
+  .smemo-spring-press {
+    transition-duration: 0.01ms !important;
+  }
+  .smemo-pop-btn:hover,
+  .smemo-spring-card:hover {
+    transform: none !important;
+  }
 }
 
 /* Safe-area utilities per iPhone & Android */
@@ -286,5 +470,41 @@ body,
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/* Cursori custom SMEMO stile sticker / editor grafico (solo dispositivi con puntatore preciso) */
+@media (pointer: fine) {
+  html,
+  body {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M3 2L19 11.5L11.8 14L9.2 21.5L3 2Z' fill='%23FFFFFF' stroke='%23111111' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16.5' cy='18.5' r='3' fill='%23FEC502' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E")
+        3 2,
+      auto;
+  }
+
+  a,
+  button,
+  [role='button'],
+  select,
+  summary,
+  input[type='checkbox'],
+  input[type='radio'],
+  label[for],
+  .cursor-pointer {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M4 2.5L21 12.2L13.4 14.8L10.6 22.8L4 2.5Z' fill='%23FEC502' stroke='%23111111' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='18.5' cy='20' r='3.2' fill='%23E75792' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E")
+        4 2,
+      pointer;
+  }
+
+  input[type='text'],
+  input[type='search'],
+  input[type='email'],
+  input[type='number'],
+  input[type='date'],
+  textarea,
+  [contenteditable='true'] {
+    cursor: text;
   }
 }

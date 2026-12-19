@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
 
 interface MobileBottomNavProps {
   activeSection: SectionId;
@@ -107,19 +108,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={tab.onClick}
+              onClick={() => {
+                playSmemoSound('pop');
+                tab.onClick();
+              }}
               aria-current={tab.active ? 'page' : undefined}
               className={cn(
-                'relative flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all active:scale-95',
+                'smemo-spring-press relative flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors',
                 tab.active
                   ? 'bg-[#111111] text-[#FEC502] shadow-xs dark:bg-[#FEC502] dark:text-[#111111]'
                   : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
               )}
             >
-              <Icon className="h-[18px] w-[18px] shrink-0" />
+              <Icon className="h-[21px] w-[21px] shrink-0 stroke-[2.25]" />
               <span className={cn('truncate', !tab.active && 'text-[11px]')}>{tab.label}</span>
               {tab.badge && !tab.active && (
-                <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-[#E75792]" />
+                <span className="absolute top-1.5 right-2 h-2.5 w-2.5 rounded-full border border-[#111111] bg-[#E75792]" />
               )}
             </button>
           );

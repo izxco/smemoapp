@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Check, Pin, Plus, Trash2 } from 'lucide-react';
+import { Pin, Plus, Trash2 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { QuickNoteItem } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { SparkleBurst } from '@/shared/components/brand/SmemoStickers';
 
 interface PostItBoardProps {
   quickNotes: QuickNoteItem[];
@@ -15,13 +17,18 @@ const POST_IT_STYLES: Record<string, string> = {
   white: 'bg-white text-[#111111] border-[#111111]/20',
 };
 
+const DONE_REACTIONS = ['Fatto!', 'Un pensiero in meno!', 'Spuntato!', 'Zero sbatti!'];
+
 export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
   const [newPostIt, setNewPostIt] = useState('');
   const [postItColor, setPostItColor] = useState<'yellow' | 'blue' | 'red'>('yellow');
+  const [burstMap, setBurstMap] = useState<Record<string, { key: number; label: string }>>({});
+  const [reactionIdx, setReactionIdx] = useState(0);
 
   const handleAddPostIt = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPostIt.trim()) return;
+    playSmemoSound('pop');
     await db.quickNotes.add({
       id: uid('qn'),
       text: newPostIt.trim(),
@@ -33,10 +40,23 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
   };
 
   const togglePostIt = async (id: string, done: boolean) => {
-    await db.quickNotes.update(id, { done: !done });
+    const nextDone = !done;
+    if (nextDone) {
+      playSmemoSound('check');
+      const label = DONE_REACTIONS[reactionIdx % DONE_REACTIONS.length];
+      setReactionIdx((i) => i + 1);
+      setBurstMap((prev) => ({
+        ...prev,
+        [id]: { key: (prev[id]?.key ?? 0) + 1, label },
+      }));
+    } else {
+      playSmemoSound('pop');
+    }
+    await db.quickNotes.update(id, { done: nextDone });
   };
 
   const deletePostIt = async (id: string) => {
+    playSmemoSound('pop');
     await db.quickNotes.delete(id);
   };
 
@@ -51,7 +71,7 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
       <div className="sm:pl-4">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#E75792] text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#111111]/20 bg-[#E75792] text-white">
               <Pin className="h-3.5 w-3.5" />
             </span>
             <div>
@@ -84,10 +104,13 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
               <button
                 key={c}
                 type="button"
-                onClick={() => setPostItColor(c)}
+                onClick={() => {
+                  setPostItColor(c);
+                  playSmemoSound('pop');
+                }}
                 className={cn(
-                  'h-4 w-4 rounded-full border border-black/20 transition-transform',
-                  postItColor === c && 'scale-125 ring-1 ring-[#111111]'
+                  'smemo-spring-press h-4 w-4 rounded-full border border-black/20 transition-transform',
+                  postItColor === c && 'scale-125 ring-1 ring-[#111111] dark:ring-[#FEC502]'
                 )}
                 style={{ backgroundColor: hex }}
                 aria-label={`Colore ${c}`}
@@ -109,50 +132,76 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {quickNotes.map((qn, i) => (
-              <div
-                key={qn.id}
-                className={cn(
-                  'group relative rounded-md border p-3.5 shadow-2xs transition hover:rotate-0',
-                  POST_IT_STYLES[qn.color] ?? POST_IT_STYLES.yellow,
-                  i % 2 === 0 ? '-rotate-[0.4deg]' : 'rotate-[0.4deg]',
-                  qn.done && 'opacity-55'
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => togglePostIt(qn.id, qn.done)}
-                    className="flex items-start gap-2.5 text-left"
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[#111111]/60',
-                        qn.done ? 'bg-[#111111] text-[#FEC502]' : 'bg-white'
-                      )}
+            {quickNotes.map((qn, i) => {
+              const burst = burstMap[qn.id];
+              return (
+                <div
+                  key={qn.id}
+                  className={cn(
+                    'smemo-spring-card group relative rounded-md border p-3.5 shadow-2xs',
+                    POST_IT_STYLES[qn.color] ?? POST_IT_STYLES.yellow,
+                    i % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]',
+                    qn.done && 'opacity-65'
+                  )}
+                >
+                  {burst && (
+                    <SparkleBurst
+                      triggerKey={burst.key}
+                      label={burst.label}
+                      accentColor={qn.color === 'blue' ? '#23B5D7' : '#FEC502'}
+                    />
+                  )}
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => togglePostIt(qn.id, qn.done)}
+                      className="flex items-start gap-2.5 text-left"
                     >
-                      {qn.done && <Check className="h-3 w-3" />}
-                    </span>
-                    <span
-                      className={cn(
-                        'font-hand text-[17px] leading-snug',
-                        qn.done && 'line-through'
-                      )}
+                      <span
+                        className={cn(
+                          'smemo-spring-press mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[#111111]/70 transition-colors',
+                          qn.done ? 'bg-[#111111] text-[#FEC502]' : 'bg-white'
+                        )}
+                      >
+                        {qn.done && (
+                          <svg
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M3.2 8.4L6.4 11.6L12.8 4.4"
+                              stroke="currentColor"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="smemo-check-draw"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                      <span
+                        className={cn(
+                          'font-hand text-[17px] leading-snug',
+                          qn.done && 'line-through'
+                        )}
+                      >
+                        {qn.text}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deletePostIt(qn.id)}
+                      className="smemo-spring-press rounded p-1 opacity-45 transition hover:bg-black/10 hover:opacity-100"
+                      aria-label="Elimina post-it"
                     >
-                      {qn.text}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deletePostIt(qn.id)}
-                    className="rounded p-1 opacity-45 transition hover:bg-black/10 hover:opacity-100"
-                    aria-label="Elimina post-it"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

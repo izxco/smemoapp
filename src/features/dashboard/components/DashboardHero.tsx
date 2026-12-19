@@ -58,7 +58,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             <button
               type="button"
               onClick={onOpenCustomize}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+              className="smemo-spring-press inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Personalizza
@@ -67,7 +67,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
         </div>
 
         <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
-          <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-1 text-xs font-medium text-[var(--smemo-text)]">
+          <span className="smemo-spring-card rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-1 text-xs font-medium text-[var(--smemo-text)]">
             {profile.emoji} {studentName}
           </span>
           <span className="text-[11px] text-[var(--smemo-text-muted)]">

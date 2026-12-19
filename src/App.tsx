@@ -18,6 +18,10 @@ import {
 } from '@/shared/components/brand/BrandAssets';
 import { DiaryIntroAnimation } from '@/shared/components/brand/DiaryIntroAnimation';
 import { downloadTextFile } from '@/core/platform/fileDownload';
+import {
+  playSmemoSound,
+  setSmemoSoundEnabledCache,
+} from '@/core/platform/smemoSounds';
 import { Sidebar } from '@/shared/components/layout/Sidebar';
 import { TopHeader } from '@/shared/components/layout/TopHeader';
 import { MobileBottomNav } from '@/shared/components/layout/MobileBottomNav';
@@ -125,11 +129,25 @@ export function App() {
   const studentName =
     settings.find((s) => s.key === 'studentName')?.value || profile.defaultUserName;
   const degreeTargetCfu = Number(settings.find((s) => s.key === 'degreeTargetCfu')?.value) || 180;
+  const soundEnabled = settings.find((s) => s.key === 'soundEnabled')?.value === 'true';
   const isDark = theme === 'dark-punk';
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    setSmemoSoundEnabledCache(soundEnabled);
+  }, [soundEnabled]);
+
+  const handleToggleSound = async () => {
+    const next = !soundEnabled;
+    setSmemoSoundEnabledCache(next);
+    await setSetting('soundEnabled', String(next));
+    if (next) {
+      playSmemoSound('pop');
+    }
+  };
 
   const dueFlashcardsCount =
     useLiveQuery(async () => {
@@ -270,6 +288,8 @@ export function App() {
             navItems={visibleNavItems}
             isDark={isDark}
             profile={profile}
+            soundEnabled={soundEnabled}
+            onToggleSound={handleToggleSound}
             onSelectHome={() => handleNavigate('oggi')}
             onQuickSwitchProfile={handleQuickSwitchProfile}
             onOpenCustomize={() => setCustomizeOpen(true)}

@@ -2,6 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Coffee, Flame, Pause, Play, RotateCcw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { getSetting, setSetting } from '@/core/db/database';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import {
+  ScallopedBadge,
+  SparkleBurst,
+  StopwatchSticker,
+} from '@/shared/components/brand/SmemoStickers';
 
 type TimerMode = 'focus' | 'short' | 'long';
 
@@ -11,31 +17,12 @@ const MODES: Record<TimerMode, { label: string; seconds: number; color: string }
   long: { label: 'Relax 15m', seconds: 15 * 60, color: '#E75792' },
 };
 
-function playChime() {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
-  } catch {
-    // AudioContext non disponibile
-  }
-}
-
 export const PomodoroWidget: React.FC = () => {
   const [mode, setMode] = useState<TimerMode>('focus');
   const [secondsLeft, setSecondsLeft] = useState(MODES.focus.seconds);
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(0);
+  const [celebrateKey, setCelebrateKey] = useState(0);
 
   useEffect(() => {
     getSetting('pomodoroCompleted', '0').then((v) => setCompleted(Number(v) || 0));
@@ -49,7 +36,8 @@ export const PomodoroWidget: React.FC = () => {
       setSecondsLeft(remaining);
       if (remaining <= 0) {
         setRunning(false);
-        playChime();
+        playSmemoSound('chime');
+        setCelebrateKey((k) => k + 1);
         if (mode === 'focus') {
           setCompleted((c) => {
             const next = c + 1;
@@ -64,13 +52,31 @@ export const PomodoroWidget: React.FC = () => {
   }, [running, mode]);
 
   const switchMode = (next: TimerMode) => {
+    playSmemoSound('pop');
     setRunning(false);
     setMode(next);
     setSecondsLeft(MODES[next].seconds);
   };
 
+  const handleToggleRunning = () => {
+    playSmemoSound('pop');
+    setRunning((r) => !r);
+  };
+
+  const handleReset = () => {
+    playSmemoSound('pop');
+    setRunning(false);
+    setSecondsLeft(MODES[mode].seconds);
+  };
+
   const total = MODES[mode].seconds;
   const progress = 1 - secondsLeft / total;
+  const remainingRatio = secondsLeft / total;
+  const urgency: 'calm' | 'warn' | 'urgent' =
+    remainingRatio <= 0.15 ? 'urgent' : remainingRatio <= 0.4 ? 'warn' : 'calm';
+  const dynamicColor =
+    urgency === 'urgent' ? '#E75792' : urgency === 'warn' ? '#FEC502' : MODES[mode].color;
+
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
   const radius = 56;
@@ -78,19 +84,39 @@ export const PomodoroWidget: React.FC = () => {
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <div className="smemo-paper-card bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {mode === 'focus' ? (
-            <Flame className="h-4 w-4 text-[#E75792]" />
-          ) : (
-            <Coffee className="h-4 w-4 text-[#FEC502]" />
-          )}
-          <h3 className="font-display text-base uppercase">Smemo Timer</h3>
+    <div className="smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
+      <span
+        className="absolute inset-x-0 top-0 h-1"
+        style={{ backgroundColor: dynamicColor }}
+      />
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex items-center gap-2.5">
+          <StopwatchSticker
+            running={running}
+            progress={progress}
+            urgency={urgency}
+            className="h-12 w-12"
+          />
+          <div>
+            <h3 className="flex items-center gap-1.5 font-display text-base uppercase leading-none">
+              {mode === 'focus' ? (
+                <Flame className="h-3.5 w-3.5 text-[#E75792]" />
+              ) : (
+                <Coffee className="h-3.5 w-3.5 text-[#FEC502]" />
+              )}
+              <span>Smemo Timer</span>
+            </h3>
+            <span className="text-[11px] text-[var(--smemo-text-muted)]">
+              {running ? 'Concentrazione attiva' : 'Pronto al via'}
+            </span>
+          </div>
         </div>
-        <span className="rounded-md bg-[#FEC502]/30 px-2 py-0.5 text-[11px] font-semibold text-[var(--smemo-text)]">
-          {completed} sessioni
-        </span>
+        <div className="flex items-center gap-1.5">
+          <ScallopedBadge variant="yellow" size="sm" value={String(completed)} tilt="right" />
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--smemo-text-muted)]">
+            sess.
+          </span>
+        </div>
       </div>
 
       {/* Mode tabs */}
@@ -101,9 +127,9 @@ export const PomodoroWidget: React.FC = () => {
             type="button"
             onClick={() => switchMode(m)}
             className={cn(
-              'rounded py-1.5 text-xs font-semibold transition',
+              'smemo-spring-press rounded py-1.5 text-xs font-semibold transition-colors',
               mode === m
-                ? 'bg-[#111111] text-[#FEC502]'
+                ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
                 : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
             )}
           >
@@ -112,8 +138,27 @@ export const PomodoroWidget: React.FC = () => {
         ))}
       </div>
 
+      {/* Barra urgenza orizzontale stile cronometro Quizzone */}
+      <div
+        className="mt-3 h-2 w-full overflow-hidden rounded-full border border-[#111111]/15 bg-[var(--smemo-bg)] dark:border-white/15"
+        aria-label="Avanzamento timer"
+      >
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${Math.max(4, Math.round(remainingRatio * 100))}%`,
+            backgroundColor: dynamicColor,
+          }}
+        />
+      </div>
+
       {/* Ring Timer */}
-      <div className="my-5 flex flex-col items-center">
+      <div className="relative my-5 flex flex-col items-center">
+        <SparkleBurst
+          triggerKey={celebrateKey}
+          label="Pausa meritata!"
+          accentColor="#FEC502"
+        />
         <div className="relative flex h-36 w-36 items-center justify-center">
           <svg className="h-full w-full -rotate-90" viewBox="0 0 132 132">
             <circle
@@ -129,7 +174,7 @@ export const PomodoroWidget: React.FC = () => {
               cy="66"
               r={radius}
               fill="none"
-              stroke={MODES[mode].color}
+              stroke={dynamicColor}
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -150,7 +195,7 @@ export const PomodoroWidget: React.FC = () => {
         <div className="mt-4 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setRunning((r) => !r)}
+            onClick={handleToggleRunning}
             className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-5 py-2 text-xs font-bold uppercase text-[#111111]"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -158,11 +203,8 @@ export const PomodoroWidget: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setRunning(false);
-              setSecondsLeft(MODES[mode].seconds);
-            }}
-            className="rounded-md border border-[var(--smemo-border)] p-2 text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
+            onClick={handleReset}
+            className="smemo-spring-press rounded-md border border-[var(--smemo-border)] p-2 text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
             title="Reset timer"
           >
             <RotateCcw className="h-4 w-4" />

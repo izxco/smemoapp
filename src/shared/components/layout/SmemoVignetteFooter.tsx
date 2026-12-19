@@ -5,6 +5,8 @@ import {
   getDailyVignetteIndex,
   type VignetteIllustrationKey,
 } from '@/shared/data/vignettes';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { SelectionBoxFrame } from '@/shared/components/brand/SmemoStickers';
 
 const VignetteSketchSvg: React.FC<{
   kind: VignetteIllustrationKey;
@@ -88,6 +90,7 @@ export const SmemoVignetteFooter: React.FC<SmemoVignetteFooterProps> = ({
   const vignette = SMEMO_VIGNETTES[index] ?? SMEMO_VIGNETTES[0];
 
   const handleNext = () => {
+    playSmemoSound('pop');
     setIndex((prev) => (prev + 1) % SMEMO_VIGNETTES.length);
   };
 
@@ -97,49 +100,54 @@ export const SmemoVignetteFooter: React.FC<SmemoVignetteFooterProps> = ({
         aria-label="Vignetta del giorno SMEMO"
         className={`mx-auto mt-10 w-full ${maxWidthClass} border-t border-dashed border-[var(--smemo-border-strong)] pt-6 pb-8`}
       >
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)]/85 px-4 py-3">
-          {/* Miniatura cliccabile */}
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            title="Ingrandisci vignetta"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-1.5 text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
-          >
-            {vignette.imageUrl ? (
-              <img
-                src={vignette.imageUrl}
-                alt={vignette.title}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <VignetteSketchSvg kind={vignette.illustrationKey} />
-            )}
-          </button>
+        <SelectionBoxFrame hoverOnly badgeText="Vignetta" className="rounded-sm">
+          <div className="flex items-center justify-between gap-4 rounded-sm border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)]/90 px-4 py-3">
+            {/* Miniatura cliccabile */}
+            <button
+              type="button"
+              onClick={() => {
+                playSmemoSound('pop');
+                setLightboxOpen(true);
+              }}
+              title="Ingrandisci vignetta"
+              className="smemo-spring-press flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-1.5 text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+            >
+              {vignette.imageUrl ? (
+                <img
+                  src={vignette.imageUrl}
+                  alt={vignette.title}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <VignetteSketchSvg kind={vignette.illustrationKey} />
+              )}
+            </button>
 
-          {/* Testo vignetta in Patrick Hand (leggibile >= 16px) */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-              <span>Vignetta del giorno</span>
-              <span>·</span>
-              <span>{vignette.title}</span>
+            {/* Testo vignetta in Patrick Hand (leggibile >= 16px) */}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                <span>Vignetta del giorno</span>
+                <span>·</span>
+                <span>{vignette.title}</span>
+              </div>
+              <p className="font-hand mt-0.5 text-[16px] leading-snug text-[var(--smemo-text)] sm:text-[17px]">
+                {vignette.caption}
+              </p>
+              <span className="text-[11px] text-[var(--smemo-text-muted)]">{vignette.credit}</span>
             </div>
-            <p className="font-hand mt-0.5 text-[16px] leading-snug text-[var(--smemo-text)] sm:text-[17px]">
-              {vignette.caption}
-            </p>
-            <span className="text-[11px] text-[var(--smemo-text-muted)]">{vignette.credit}</span>
-          </div>
 
-          {/* Pulsante discreto cambio vignetta */}
-          <button
-            type="button"
-            onClick={handleNext}
-            title="Mostra un'altra vignetta"
-            aria-label="Mostra un'altra vignetta"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            {/* Pulsante discreto cambio vignetta */}
+            <button
+              type="button"
+              onClick={handleNext}
+              title="Mostra un'altra vignetta"
+              aria-label="Mostra un'altra vignetta"
+              className="smemo-spring-press flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
+            >
+              <RefreshCw className="h-3.5 w-3.5 transition-transform duration-300 hover:rotate-180" />
+            </button>
+          </div>
+        </SelectionBoxFrame>
       </footer>
 
       {/* Lightbox pulita al click sulla miniatura */}
