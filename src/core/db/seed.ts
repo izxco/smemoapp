@@ -44,6 +44,7 @@ export async function clearWorkspaceData(): Promise<void> {
       db.calendarEvents,
       db.flashcards,
       db.quickNotes,
+      db.journalEntries,
     ],
     async () => {
       await Promise.all([
@@ -53,6 +54,7 @@ export async function clearWorkspaceData(): Promise<void> {
         db.calendarEvents.clear(),
         db.flashcards.clear(),
         db.quickNotes.clear(),
+        db.journalEntries.clear(),
       ]);
     }
   );

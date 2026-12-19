@@ -58,15 +58,17 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const counts = useLiveQuery(async () => {
-    const [notes, exams, whiteboards, events, flashcards, quickNotes] = await Promise.all([
-      db.notes.count(),
-      db.exams.count(),
-      db.whiteboards.count(),
-      db.calendarEvents.count(),
-      db.flashcards.count(),
-      db.quickNotes.count(),
-    ]);
-    return { notes, exams, whiteboards, events, flashcards, quickNotes };
+    const [notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries] =
+      await Promise.all([
+        db.notes.count(),
+        db.exams.count(),
+        db.whiteboards.count(),
+        db.calendarEvents.count(),
+        db.flashcards.count(),
+        db.quickNotes.count(),
+        db.journalEntries.count(),
+      ]);
+    return { notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries };
   }, []);
 
   if (!open) return null;
@@ -160,18 +162,29 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#23B5D7]" />
               <div className="space-y-1 text-sm">
-                <p className="font-extrabold text-[var(--smemo-text)]">
-                  100% Privacy-First · Local-First · Offline
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-extrabold text-[var(--smemo-text)]">
+                    100% Made in Italy · I tuoi dati restano tuoi
+                  </p>
+                  <span className="inline-flex h-2.5 w-4 overflow-hidden rounded-[2px] border border-black/15" aria-hidden="true">
+                    <span className="flex-1 bg-[#009246]" />
+                    <span className="flex-1 bg-white" />
+                    <span className="flex-1 bg-[#CE2B37]" />
+                  </span>
+                </div>
                 <p className="text-[var(--smemo-text-muted)]">
-                  Tutti i tuoi dati restano salvati solo su questo dispositivo. Per trasferirli tra
-                  PC e smartphone usa il backup <code>.smemo.json</code>.
+                  Local-First e Privacy-First: nessun dato viene venduto o inviato a server esteri.
+                  Tutto resta salvato solo sul tuo dispositivo e si esporta in{' '}
+                  <code>.smemo.json</code>.
                 </p>
                 {counts && (
                   <div className="flex flex-wrap gap-2 pt-2 text-xs font-bold">
                     <span className="inline-flex items-center gap-1 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
                       <Database className="h-3.5 w-3.5 text-[#23B5D7]" />
                       {counts.notes} Note
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.journalEntries} Pagine Diario
                     </span>
                     <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
                       {counts.exams} Elementi Bacheca/Libretto

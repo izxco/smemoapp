@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarClock, FileText, Kanban } from 'lucide-react';
+import { BookMarked, CalendarClock, FileText, Kanban } from 'lucide-react';
 import type { CalendarEventItem, NotePage } from '@/core/db/types';
 import type { SectionId } from '@/shared/types/navigation';
 import { cn } from '@/shared/lib/utils';
@@ -122,6 +122,12 @@ export const UpcomingAgendaCard: React.FC<UpcomingAgendaCardProps> = ({
                 <div className="text-[11px] text-[var(--smemo-text-muted)]">
                   {ev.start} {ev.location ? `· ${ev.location}` : ''}
                 </div>
+                {ev.paperRef && (
+                  <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded border border-[#111111]/20 bg-[#FEC502]/30 px-1.5 py-0.5 text-[10px] font-bold text-[#111111] dark:border-[#FEC502]/40 dark:text-[#FEC502]">
+                    <BookMarked className="h-2.5 w-2.5 shrink-0" />
+                    <span className="truncate">{ev.paperRef}</span>
+                  </div>
+                )}
               </div>
             </div>
           );

@@ -446,7 +446,10 @@ export const ShopModule: React.FC = () => {
               <>
                 {loading && (
                   <div className="smemo-grid-bg absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 text-[var(--smemo-text)]">
-                    <span className="flex h-10 w-10 animate-pulse items-center justify-center rounded-lg bg-[#FEC502] text-[#111111]">
+                    <span
+                      className="smemo-conic-spin flex h-12 w-12 items-center justify-center rounded-xl text-[#111111]"
+                      style={{ '--smemo-spin-fill': '#FEC502' } as React.CSSProperties}
+                    >
                       <ShoppingBag className="h-5 w-5" />
                     </span>
                     <p className="text-xs font-semibold text-[var(--smemo-text-muted)]">

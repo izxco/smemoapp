@@ -84,7 +84,7 @@ export const PomodoroWidget: React.FC = () => {
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <div className="smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
+    <div className="group/timer smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
       <span
         className="absolute inset-x-0 top-0 h-1"
         style={{ backgroundColor: dynamicColor }}
@@ -196,7 +196,11 @@ export const PomodoroWidget: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleRunning}
-            className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-5 py-2 text-xs font-bold uppercase text-[#111111]"
+            className={cn(
+              'smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-5 py-2 text-xs font-bold uppercase text-[#111111]',
+              running && 'smemo-conic-spin'
+            )}
+            style={running ? ({ '--smemo-spin-fill': '#FEC502' } as React.CSSProperties) : undefined}
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {running ? 'Pausa' : 'Inizia'}

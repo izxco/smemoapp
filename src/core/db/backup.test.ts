@@ -15,7 +15,7 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     await db.settings.clear();
   });
 
-  it('esporta e reimporta fedelmente tutte le tabelle del workspace', async () => {
+  it('esporta e reimporta fedelmente tutte le tabelle incluse pagine journaling e rimando cartaceo', async () => {
     await db.notes.add({
       id: 'n1',
       title: 'Nota di test',
@@ -49,6 +49,24 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
       done: false,
       createdAt: 1500,
     });
+    await db.calendarEvents.add({
+      id: 'ev1',
+      title: 'Call Santoro',
+      start: '2026-12-16 10:00',
+      end: '2026-12-16 11:00',
+      category: 'appello',
+      location: 'Online',
+      description: 'Review concept',
+      paperRef: 'Edizione 2027 · 16 dicembre',
+    });
+    await db.journalEntries.add({
+      date: '2026-12-19',
+      mood: 'energy',
+      content: 'Ottima sessione di lavoro sul diario digitale!',
+      highlight: 'Nuove animazioni online',
+      paperRef: 'Edizione 2027 · 19 dicembre',
+      updatedAt: 2500,
+    });
     await setSetting('profileId', 'professionista');
     await setSetting('theme', 'dark-punk');
 
@@ -58,25 +76,54 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     expect(backup.data.notes).toHaveLength(1);
     expect(backup.data.exams).toHaveLength(1);
     expect(backup.data.quickNotes).toHaveLength(1);
+    expect(backup.data.calendarEvents).toHaveLength(1);
+    expect(backup.data.calendarEvents[0].paperRef).toBe('Edizione 2027 · 16 dicembre');
+    expect(backup.data.journalEntries).toHaveLength(1);
 
     // Svuota tutto e verifica che il DB sia vuoto
     await clearWorkspaceData();
     await db.settings.clear();
     expect(await db.notes.count()).toBe(0);
     expect(await db.exams.count()).toBe(0);
+    expect(await db.journalEntries.count()).toBe(0);
 
     // Reimporta il backup
     await importWorkspaceBackup(backup);
 
     const restoredNotes = await db.notes.toArray();
     const restoredExams = await db.exams.toArray();
+    const restoredEvents = await db.calendarEvents.toArray();
+    const restoredJournal = await db.journalEntries.toArray();
     const restoredProfile = await db.settings.get('profileId');
 
     expect(restoredNotes).toHaveLength(1);
     expect(restoredNotes[0].title).toBe('Nota di test');
     expect(restoredExams).toHaveLength(1);
     expect(restoredExams[0].cumLaude).toBe(true);
+    expect(restoredEvents[0].paperRef).toBe('Edizione 2027 · 16 dicembre');
+    expect(restoredJournal).toHaveLength(1);
+    expect(restoredJournal[0].content).toBe('Ottima sessione di lavoro sul diario digitale!');
     expect(restoredProfile?.value).toBe('professionista');
+  });
+
+  it('supporta backup precedenti senza journalEntries', async () => {
+    const legacyBackup: SmemoBackupPayload = {
+      app: 'SMEMO',
+      schemaVersion: 1,
+      exportedAt: '2026-12-16T00:00:00.000Z',
+      data: {
+        notes: [],
+        exams: [],
+        whiteboards: [],
+        calendarEvents: [],
+        flashcards: [],
+        quickNotes: [],
+        settings: [{ key: 'theme', value: 'classic' }],
+      },
+    };
+    await importWorkspaceBackup(legacyBackup);
+    expect(await db.journalEntries.count()).toBe(0);
+    expect((await db.settings.get('theme'))?.value).toBe('classic');
   });
 
   it('rifiuta file di backup non validi o di altre app', async () => {

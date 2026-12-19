@@ -10,7 +10,7 @@ import {
   type CalendarEventExternal,
 } from '@schedule-x/calendar';
 import '@schedule-x/theme-default/dist/index.css';
-import { CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
+import { BookMarked, CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { CalendarCategory, CalendarEventItem } from '@/core/db/types';
 import type { ProfilePresetId } from '@/shared/data/profiles';
@@ -55,6 +55,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
   const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
   const [showModal, setShowModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
+  const [paperFilterOnly, setPaperFilterOnly] = useState(false);
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({
@@ -65,7 +66,19 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
     category: 'lezione' as CalendarCategory,
     location: '',
     description: '',
+    paperRef: '',
   });
+
+  const eventsWithPaperCount = useMemo(
+    () => events.filter((e) => Boolean(e.paperRef?.trim())).length,
+    [events]
+  );
+
+  const displayedEvents = useMemo(
+    () =>
+      paperFilterOnly ? events.filter((e) => Boolean(e.paperRef?.trim())) : events,
+    [events, paperFilterOnly]
+  );
 
   const eventsMap = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
 
@@ -127,6 +140,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
       category: form.category,
       location: form.location.trim(),
       description: form.description.trim(),
+      paperRef: form.paperRef.trim() || undefined,
     });
     setForm({
       title: '',
@@ -136,6 +150,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
       category: 'lezione',
       location: '',
       description: '',
+      paperRef: '',
     });
     setShowModal(false);
   };
@@ -184,22 +199,53 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
         <ScheduleXCalendar calendarApp={calendar} />
       </div>
 
-      {/* Lista rapida eventi */}
+      {/* Lista rapida eventi con filtro rimando agenda cartacea */}
       <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-4">
-        <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
-          Tutti gli impegni salvati ({events.length})
-        </h2>
-        {events.length === 0 ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+            Tutti gli impegni salvati ({displayedEvents.length})
+          </h2>
+
+          <div className="inline-flex items-center gap-1 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-0.5 text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setPaperFilterOnly(false)}
+              className={`smemo-spring-press rounded px-2.5 py-1 transition-colors ${
+                !paperFilterOnly
+                  ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
+                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+              }`}
+            >
+              Tutti ({events.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaperFilterOnly(true)}
+              className={`smemo-spring-press inline-flex items-center gap-1 rounded px-2.5 py-1 transition-colors ${
+                paperFilterOnly
+                  ? 'bg-[#E75792] text-white'
+                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+              }`}
+            >
+              <BookMarked className="h-3 w-3" />
+              <span>Rimando cartaceo ({eventsWithPaperCount})</span>
+            </button>
+          </div>
+        </div>
+
+        {displayedEvents.length === 0 ? (
           <p className="font-hand py-4 text-center text-[16px] text-[var(--smemo-text-muted)]">
-            Nessun impegno salvato. Tocca Nuovo Evento per iniziare.
+            {paperFilterOnly
+              ? 'Nessun evento collegato ancora a una pagina della tua Smemo cartacea.'
+              : 'Nessun impegno salvato. Tocca Nuovo Evento per iniziare.'}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {events.map((ev) => (
+            {displayedEvents.map((ev) => (
               <div
                 key={ev.id}
                 onClick={() => setSelectedEvent(ev)}
-                className="flex cursor-pointer items-start justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 transition hover:border-[var(--smemo-ink)]"
+                className="smemo-spring-card flex cursor-pointer items-start justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 hover:border-[var(--smemo-ink)]"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -216,6 +262,12 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
                     <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--smemo-text-muted)]">
                       <MapPin className="h-3 w-3" />
                       {ev.location}
+                    </div>
+                  )}
+                  {ev.paperRef && (
+                    <div className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded border border-[#111111]/20 bg-[#FEC502]/35 px-2 py-0.5 text-[10px] font-bold text-[#111111] dark:border-[#FEC502]/40 dark:text-[#FEC502]">
+                      <BookMarked className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{ev.paperRef}</span>
                     </div>
                   )}
                 </div>
@@ -268,6 +320,12 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
                 <MapPin className="h-4 w-4" />
                 {selectedEvent.location}
               </p>
+            )}
+            {selectedEvent.paperRef && (
+              <div className="inline-flex items-center gap-2 rounded-md border border-[#111111] bg-[#FEC502] px-3 py-1.5 text-xs font-extrabold text-[#111111]">
+                <BookMarked className="h-4 w-4 shrink-0" />
+                <span>Pagina Smemo cartacea: {selectedEvent.paperRef}</span>
+              </div>
             )}
             {selectedEvent.description && (
               <p className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 text-sm">
@@ -370,6 +428,18 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 className="w-full rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3.5 py-2"
               />
+              <label className="block space-y-1">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#E75792]">
+                  <BookMarked className="h-3 w-3" />
+                  Pagina Smemo cartacea (opzionale)
+                </span>
+                <input
+                  placeholder="es. Edizione 2027 · 10 marzo"
+                  value={form.paperRef}
+                  onChange={(e) => setForm({ ...form, paperRef: e.target.value })}
+                  className="w-full rounded-lg border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3.5 py-2 outline-none focus:border-[#E75792]"
+                />
+              </label>
               <textarea
                 rows={2}
                 placeholder="Note aggiuntive..."

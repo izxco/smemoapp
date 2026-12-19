@@ -241,9 +241,14 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-6 py-4">
-          <span className="text-xs font-semibold text-[var(--smemo-text-muted)]">
-            100% locale e privato sul tuo dispositivo
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-6 py-4">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--smemo-text-muted)]">
+            <span className="inline-flex h-2.5 w-4 shrink-0 overflow-hidden rounded-[2px] border border-black/15" aria-hidden="true">
+              <span className="flex-1 bg-[#009246]" />
+              <span className="flex-1 bg-white" />
+              <span className="flex-1 bg-[#CE2B37]" />
+            </span>
+            <span>100% Made in Italy · I tuoi dati restano tuoi</span>
           </span>
           <button
             type="submit"

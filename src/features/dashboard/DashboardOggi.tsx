@@ -20,6 +20,7 @@ import { DashboardHero } from './components/DashboardHero';
 import { ModulesCarousel, type FeatureCardItem } from './components/ModulesCarousel';
 import { KpiStatsGrid, type DashboardStats } from './components/KpiStatsGrid';
 import { PostItBoard } from './components/PostItBoard';
+import { DailyJournalCard } from './components/DailyJournalCard';
 import { RecentNotesCard, UpcomingAgendaCard } from './components/RecentActivityWidgets';
 
 interface DashboardOggiProps {
@@ -262,6 +263,7 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <DailyJournalCard />
           <PostItBoard quickNotes={quickNotes} />
           <RecentNotesCard notes={notes} onNavigate={onNavigate} />
         </div>

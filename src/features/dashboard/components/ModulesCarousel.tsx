@@ -1,9 +1,12 @@
 import React, { useRef } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { SectionId } from '@/shared/types/navigation';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
-import { ModuleStickerIcon } from '@/shared/components/brand/SmemoStickers';
+import {
+  ModuleStickerIcon,
+  ScallopedPlayBadge,
+} from '@/shared/components/brand/SmemoStickers';
 
 export interface FeatureCardItem {
   id: string;
@@ -154,12 +157,25 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
 
               <div
                 className={cn(
-                  'mt-4 flex items-center justify-between border-t pt-3 text-xs font-semibold',
-                  isIntro ? 'border-white/15 text-[#FEC502]' : 'border-[var(--smemo-border-subtle)] text-[var(--smemo-text)]'
+                  'mt-4 flex items-center justify-between border-t pt-3 text-xs font-bold uppercase tracking-wide',
+                  isIntro
+                    ? 'border-white/15 text-[#FEC502]'
+                    : 'border-[var(--smemo-border-subtle)] text-[var(--smemo-text)]'
                 )}
               >
                 <span>{card.cta}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ScallopedPlayBadge
+                  size="sm"
+                  variant={
+                    isIntro
+                      ? 'yellow'
+                      : card.burst === 'yellow'
+                        ? 'yellow'
+                        : card.burst === 'blue'
+                          ? 'cyan'
+                          : 'pink'
+                  }
+                />
               </div>
             </button>
           );

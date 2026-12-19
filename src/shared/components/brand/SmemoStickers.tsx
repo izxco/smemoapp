@@ -83,7 +83,7 @@ export const ScallopedBadge: React.FC<ScallopedBadgeProps> = ({
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center select-none',
+        'smemo-scallop-host relative inline-flex shrink-0 items-center justify-center select-none',
         dims.box,
         tiltCls,
         className
@@ -91,7 +91,7 @@ export const ScallopedBadge: React.FC<ScallopedBadgeProps> = ({
     >
       <svg
         viewBox="0 0 100 100"
-        className="absolute inset-0 h-full w-full drop-shadow-[1.5px_1.5px_0px_rgba(17,17,17,0.85)] dark:drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.9)]"
+        className="smemo-scallop-spin absolute inset-0 h-full w-full drop-shadow-[1.5px_1.5px_0px_rgba(17,17,17,0.85)] dark:drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.9)]"
         aria-hidden="true"
       >
         <path
@@ -116,6 +116,58 @@ export const ScallopedBadge: React.FC<ScallopedBadgeProps> = ({
           </span>
         )}
       </span>
+    </span>
+  );
+};
+
+export interface ScallopedPlayBadgeProps {
+  variant?: 'yellow' | 'cyan' | 'pink' | 'ink';
+  size?: 'sm' | 'md';
+  className?: string;
+}
+
+/**
+ * Mini-bollo "Apri" stile player di Quizzone:
+ * all'hover della card (`.group`), solo il fiore ondulato esterno ruota di 1 giro
+ * mentre il triangolo Play interno resta fermo e dritto.
+ */
+export const ScallopedPlayBadge: React.FC<ScallopedPlayBadgeProps> = ({
+  variant = 'yellow',
+  size = 'sm',
+  className,
+}) => {
+  const palette = SCALLOP_STYLES[variant];
+  const boxCls = size === 'md' ? 'h-11 w-11' : 'h-9 w-9';
+  const iconCls = size === 'md' ? 'h-4 w-4' : 'h-3.5 w-3.5';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'smemo-scallop-host relative inline-flex shrink-0 items-center justify-center select-none',
+        boxCls,
+        className
+      )}
+    >
+      <svg
+        viewBox="0 0 100 100"
+        className="smemo-scallop-spin absolute inset-0 h-full w-full drop-shadow-[1.5px_1.5px_0px_rgba(17,17,17,0.8)] dark:drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.9)]"
+      >
+        <path
+          d={SCALLOP_10_PATH}
+          fill={palette.fill}
+          stroke={palette.stroke}
+          strokeWidth="4.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <svg
+        viewBox="0 0 24 24"
+        className={cn('relative z-10 translate-x-[1px]', iconCls)}
+        style={{ fill: palette.text }}
+      >
+        <path d="M7 5.2v13.6c0 .9 1 1.5 1.8 1l11-6.8c.7-.5.7-1.5 0-2l-11-6.8c-.8-.5-1.8.1-1.8 1Z" />
+      </svg>
     </span>
   );
 };
@@ -171,15 +223,19 @@ export const StopwatchSticker: React.FC<StopwatchStickerProps> = ({
           strokeWidth="4.2"
           strokeLinecap="round"
         />
-        {/* Cornice ondulata sticker */}
-        <g transform="translate(32 39) scale(0.56) translate(-50 -50)">
-          <path
-            d={SCALLOP_10_PATH}
-            fill={rimColor}
-            stroke="#111111"
-            strokeWidth="4.2"
-            strokeLinejoin="round"
-          />
+        {/* Cornice ondulata sticker (ruota di 1 giro all'hover sul widget Timer) */}
+        <g transform="translate(32 39)">
+          <g className="smemo-scallop-spin">
+            <g transform="scale(0.56) translate(-50 -50)">
+              <path
+                d={SCALLOP_10_PATH}
+                fill={rimColor}
+                stroke="#111111"
+                strokeWidth="4.2"
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
         </g>
         {/* Quadrante bianco */}
         <circle cx="32" cy="39" r="17" fill="#FFFFFF" stroke="#111111" strokeWidth="2.4" />

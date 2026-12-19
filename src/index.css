@@ -350,6 +350,60 @@ body,
   animation: smemo-xp-hop 480ms var(--smemo-spring) both;
 }
 
+/* Bordo rotante conic-gradient via Houdini @property (stile .cq_button.waiting di Quizzone) */
+@property --spin-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes smemo-border-spin {
+  to {
+    --spin-angle: 360deg;
+  }
+}
+
+.smemo-conic-spin {
+  border: 2.5px solid transparent !important;
+  background-image:
+    linear-gradient(var(--smemo-spin-fill, #fec502), var(--smemo-spin-fill, #fec502)),
+    conic-gradient(from var(--spin-angle), rgba(17, 17, 17, 0.14) 38%, #23b5d7 68%, #e75792 100%);
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  animation: smemo-border-spin 0.8s linear infinite;
+}
+
+/* Spin fluido solo sullo sfondo ondulato esterno: testo/icona interna restano dritti */
+.smemo-scallop-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 3s var(--smemo-spring);
+}
+.group:hover .smemo-scallop-spin,
+.group\/timer:hover .smemo-scallop-spin,
+.smemo-scallop-host:hover .smemo-scallop-spin {
+  transform: rotate(1turn);
+}
+
+/* Stelline starburst al click globale (stile .cq_click_effect) */
+@keyframes smemo-click-star {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--r, 0deg)) translateX(0px) scale(0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--r, 0deg)) translateX(calc(var(--d, 26px) * 0.85)) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--r, 0deg)) translateX(var(--d, 26px)) scale(0.15);
+  }
+}
+.smemo-click-star {
+  animation: smemo-click-star 350ms var(--smemo-spring-snappy) forwards;
+}
+
 /* Rispetto accessibilità: disattiva tilt/oscillazioni e riduce transizioni */
 @media (prefers-reduced-motion: reduce) {
   .smemo-pop-in,
@@ -357,16 +411,22 @@ body,
   .smemo-sparkle-pop,
   .smemo-float-tag,
   .smemo-check-draw,
-  .smemo-xp-hop {
+  .smemo-xp-hop,
+  .smemo-conic-spin,
+  .smemo-click-star {
     animation: none !important;
   }
   .smemo-pop-btn,
   .smemo-spring-card,
-  .smemo-spring-press {
+  .smemo-spring-press,
+  .smemo-scallop-spin {
     transition-duration: 0.01ms !important;
   }
   .smemo-pop-btn:hover,
-  .smemo-spring-card:hover {
+  .smemo-spring-card:hover,
+  .group:hover .smemo-scallop-spin,
+  .group\/timer:hover .smemo-scallop-spin,
+  .smemo-scallop-host:hover .smemo-scallop-spin {
     transform: none !important;
   }
 }
@@ -473,13 +533,13 @@ body,
   }
 }
 
-/* Cursori custom SMEMO stile sticker / editor grafico (solo dispositivi con puntatore preciso) */
+/* Cursori custom SMEMO: solo bianco, più grande, senza pallino (solo puntatore preciso) */
 @media (pointer: fine) {
   html,
   body {
     cursor:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M3 2L19 11.5L11.8 14L9.2 21.5L3 2Z' fill='%23FFFFFF' stroke='%23111111' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16.5' cy='18.5' r='3' fill='%23FEC502' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E")
-        3 2,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 32 32'%3E%3Cpath d='M4 3L26 15.5L15.5 18.8L12 29Z' fill='%23FFFFFF' stroke='%23111111' stroke-width='2.3' stroke-linejoin='round'/%3E%3C/svg%3E")
+        5 3,
       auto;
   }
 
@@ -493,8 +553,8 @@ body,
   label[for],
   .cursor-pointer {
     cursor:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M4 2.5L21 12.2L13.4 14.8L10.6 22.8L4 2.5Z' fill='%23FEC502' stroke='%23111111' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='18.5' cy='20' r='3.2' fill='%23E75792' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E")
-        4 2,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 32 32'%3E%3Cpath d='M11.25 2.5C10 2.5 9 3.5 9 4.75V17.5L6.3 14.5C5.4 13.5 3.9 13.5 3 14.4C2.1 15.3 2.1 16.8 3 17.8L10.2 26.2C11.4 27.6 13.2 28.5 15.1 28.5H21C24.3 28.5 27 25.8 27 22.5V13.8C27 12.5 26 11.5 24.75 11.5C23.6 11.5 22.7 12.3 22.5 13.3C22.3 11.7 21.1 10.5 19.75 10.5C18.6 10.5 17.7 11.3 17.5 12.3C17.3 10.7 16.1 9.5 14.75 9.5C14.1 9.5 13.6 9.8 13.5 10.2V4.75C13.5 3.5 12.5 2.5 11.25 2.5Z' fill='%23FFFFFF' stroke='%23111111' stroke-width='2.1' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cline x1='13.5' y1='10.3' x2='13.5' y2='17.2' stroke='%23111111' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='18' y1='11.6' x2='18' y2='17.2' stroke='%23111111' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22.5' y1='12.8' x2='22.5' y2='17.2' stroke='%23111111' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")
+        13 3,
       pointer;
   }
 

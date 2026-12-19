@@ -17,6 +17,7 @@ import {
   TricolorBar,
 } from '@/shared/components/brand/BrandAssets';
 import { DiaryIntroAnimation } from '@/shared/components/brand/DiaryIntroAnimation';
+import { GlobalClickStarburst } from '@/shared/components/brand/GlobalClickStarburst';
 import { downloadTextFile } from '@/core/platform/fileDownload';
 import {
   playSmemoSound,
@@ -64,7 +65,12 @@ interface BeforeInstallPromptEvent extends Event {
 
 const ModuleLoader: React.FC = () => (
   <div className="flex h-72 flex-col items-center justify-center gap-3 text-sm font-bold text-[var(--smemo-text)]">
-    <SmemoBulbIcon className="h-10 w-10 animate-pulse" />
+    <span
+      className="smemo-conic-spin flex h-14 w-14 items-center justify-center rounded-xl p-2"
+      style={{ '--smemo-spin-fill': 'var(--smemo-surface-elevated)' } as React.CSSProperties}
+    >
+      <SmemoBulbIcon className="h-9 w-9" />
+    </span>
     <span>Caricamento modulo SMEMO...</span>
   </div>
 );
@@ -263,6 +269,7 @@ export function App() {
 
   return (
     <div className="smemo-grid-bg flex h-[100dvh] flex-col overflow-hidden text-[var(--smemo-text)]">
+      <GlobalClickStarburst />
       {showIntro && <DiaryIntroAnimation onFinish={() => setShowIntro(false)} />}
       <TricolorBar className="h-[3px]" />
 
@@ -282,7 +289,18 @@ export function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Timbro filigrana discreto con la mela SMEMO su ogni pagina (separato dal wordmark) */}
+          {activeSection !== 'shop' && (
+            <img
+              src="./smemo-icon.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none fixed right-4 bottom-24 z-0 h-20 w-20 object-contain opacity-[0.045] select-none dark:opacity-[0.065] dark:brightness-0 dark:invert sm:h-24 sm:w-24 lg:right-8 lg:bottom-6"
+            />
+          )}
+
           <TopHeader
             activeSection={activeSection}
             navItems={visibleNavItems}
@@ -313,8 +331,8 @@ export function App() {
           <main
             className={
               activeSection === 'shop'
-                ? 'flex-1 overflow-hidden p-0 lg:overflow-y-auto lg:p-6'
-                : 'flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6'
+                ? 'relative z-10 flex-1 overflow-hidden p-0 lg:overflow-y-auto lg:p-6'
+                : 'relative z-10 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6'
             }
           >
             <ErrorBoundary>

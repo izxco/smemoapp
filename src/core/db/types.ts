@@ -47,6 +47,19 @@ export interface CalendarEventItem {
   category: CalendarCategory;
   location: string;
   description: string;
+  /** Rimando opzionale alla pagina dell'agenda Smemo cartacea (es. "Edizione 2027 · 10 marzo") */
+  paperRef?: string;
+}
+
+export type JournalMood = 'great' | 'energy' | 'calm' | 'stressed' | 'tired' | 'thoughtful';
+
+export interface JournalEntry {
+  date: string; // YYYY-MM-DD (chiave primaria giornaliera)
+  mood: JournalMood;
+  content: string;
+  highlight: string;
+  paperRef?: string;
+  updatedAt: number;
 }
 
 export interface FlashcardItem {
@@ -83,6 +96,7 @@ export interface SmemoBackupPayload {
     calendarEvents: CalendarEventItem[];
     flashcards: FlashcardItem[];
     quickNotes: QuickNoteItem[];
+    journalEntries?: JournalEntry[];
     settings: SettingEntry[];
   };
 }

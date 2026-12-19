@@ -64,14 +64,31 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               Personalizza
             </button>
           </div>
+
+          <div className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-semibold text-[var(--smemo-text-muted)] md:hidden">
+            <span className="inline-flex h-2 w-3.5 overflow-hidden rounded-[2px] border border-black/15" aria-hidden="true">
+              <span className="flex-1 bg-[#009246]" />
+              <span className="flex-1 bg-white" />
+              <span className="flex-1 bg-[#CE2B37]" />
+            </span>
+            <span>100% Made in Italy · I tuoi dati restano tuoi</span>
+          </div>
         </div>
 
         <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
           <span className="smemo-spring-card rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-1 text-xs font-medium text-[var(--smemo-text)]">
             {profile.emoji} {studentName}
           </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--smemo-text-muted)]">
+            <span className="inline-flex h-2 w-3.5 overflow-hidden rounded-[2px] border border-black/15" aria-hidden="true">
+              <span className="flex-1 bg-[#009246]" />
+              <span className="flex-1 bg-white" />
+              <span className="flex-1 bg-[#CE2B37]" />
+            </span>
+            100% Made in Italy
+          </span>
           <span className="text-[11px] text-[var(--smemo-text-muted)]">
-            Profilo {profile.shortLabel} · Offline
+            I tuoi dati restano tuoi · Offline
           </span>
         </div>
       </div>

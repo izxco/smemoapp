@@ -3,6 +3,7 @@ import type {
   CalendarEventItem,
   ExamItem,
   FlashcardItem,
+  JournalEntry,
   NotePage,
   QuickNoteItem,
   SettingEntry,
@@ -17,6 +18,7 @@ export class SmemoDB extends Dexie {
   calendarEvents!: Table<CalendarEventItem, string>;
   flashcards!: Table<FlashcardItem, string>;
   quickNotes!: Table<QuickNoteItem, string>;
+  journalEntries!: Table<JournalEntry, string>;
   settings!: Table<SettingEntry, string>;
 
   constructor() {
@@ -28,6 +30,16 @@ export class SmemoDB extends Dexie {
       calendarEvents: 'id, start, category',
       flashcards: 'id, deck, dueAt, createdAt',
       quickNotes: 'id, done, createdAt',
+      settings: 'key',
+    });
+    this.version(2).stores({
+      notes: 'id, title, course, pinned, updatedAt',
+      exams: 'id, name, status, examDate, priority, order, updatedAt',
+      whiteboards: 'id, title, course, updatedAt',
+      calendarEvents: 'id, start, category',
+      flashcards: 'id, deck, dueAt, createdAt',
+      quickNotes: 'id, done, createdAt',
+      journalEntries: 'date, mood, updatedAt',
       settings: 'key',
     });
   }
@@ -45,16 +57,25 @@ export async function setSetting(key: string, value: string): Promise<void> {
 }
 
 export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
-  const [notes, exams, whiteboards, calendarEvents, flashcards, quickNotes, settings] =
-    await Promise.all([
-      db.notes.toArray(),
-      db.exams.toArray(),
-      db.whiteboards.toArray(),
-      db.calendarEvents.toArray(),
-      db.flashcards.toArray(),
-      db.quickNotes.toArray(),
-      db.settings.toArray(),
-    ]);
+  const [
+    notes,
+    exams,
+    whiteboards,
+    calendarEvents,
+    flashcards,
+    quickNotes,
+    journalEntries,
+    settings,
+  ] = await Promise.all([
+    db.notes.toArray(),
+    db.exams.toArray(),
+    db.whiteboards.toArray(),
+    db.calendarEvents.toArray(),
+    db.flashcards.toArray(),
+    db.quickNotes.toArray(),
+    db.journalEntries.toArray(),
+    db.settings.toArray(),
+  ]);
 
   return {
     app: 'SMEMO',
@@ -67,6 +88,7 @@ export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
       calendarEvents,
       flashcards,
       quickNotes,
+      journalEntries,
       settings,
     },
   };
@@ -86,6 +108,7 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       db.calendarEvents,
       db.flashcards,
       db.quickNotes,
+      db.journalEntries,
       db.settings,
     ],
     async () => {
@@ -96,6 +119,7 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         db.calendarEvents.clear(),
         db.flashcards.clear(),
         db.quickNotes.clear(),
+        db.journalEntries.clear(),
         db.settings.clear(),
       ]);
 
@@ -106,6 +130,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         await db.calendarEvents.bulkAdd(payload.data.calendarEvents);
       if (payload.data.flashcards?.length) await db.flashcards.bulkAdd(payload.data.flashcards);
       if (payload.data.quickNotes?.length) await db.quickNotes.bulkAdd(payload.data.quickNotes);
+      if (payload.data.journalEntries?.length)
+        await db.journalEntries.bulkAdd(payload.data.journalEntries);
       if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
       await db.settings.put({ key: 'seeded', value: 'true' });
     }
