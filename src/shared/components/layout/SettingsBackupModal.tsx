@@ -38,7 +38,9 @@ const SMEMO_MODULES_LIST = [
   { name: 'Smemo Bacheca', role: 'Organizzazione progetti, attività o esami drag & drop' },
   { name: 'Smemo Libretto', role: 'Tabella voti, media e grafici andamento' },
   { name: 'Smemo Calendario', role: 'Agenda impegni, lezioni e scadenze' },
+  { name: 'Smemo Timer', role: 'Focus Pomodoro dedicato con pause guidate' },
   { name: 'Smemo Ripasso', role: 'Schede di studio a ripetizione spaziata' },
+  { name: 'Smemo Archivio', role: 'Collezione multi-anno (2026, 2027, 2028…) sfogliabile' },
   { name: 'Smemo Shop', role: 'Store ufficiale smemoranda.it integrato in app' },
   { name: 'Smemo Cerca', role: 'Ricerca istantanea Ctrl+K offline' },
   { name: 'Smemo Archiviazione', role: 'Database locale offline e backup .smemo.json' },
@@ -54,11 +56,12 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
 }) => {
   const [nameInput, setNameInput] = useState(studentName);
   const [cfuInput, setCfuInput] = useState(String(degreeTargetCfu));
+  const [includeScansInBackup, setIncludeScansInBackup] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const counts = useLiveQuery(async () => {
-    const [notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries] =
+    const [notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries, editions, scans] =
       await Promise.all([
         db.notes.count(),
         db.exams.count(),
@@ -67,8 +70,10 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
         db.flashcards.count(),
         db.quickNotes.count(),
         db.journalEntries.count(),
+        db.editions.count(),
+        db.scannedPages.count(),
       ]);
-    return { notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries };
+    return { notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries, editions, scans };
   }, []);
 
   if (!open) return null;
@@ -89,13 +94,17 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   };
 
   const handleExport = async () => {
-    const payload = await exportWorkspaceBackup();
+    const payload = await exportWorkspaceBackup({ includeScans: includeScansInBackup });
     downloadTextFile(
       `backup-${new Date().toISOString().slice(0, 10)}.smemo.json`,
       JSON.stringify(payload, null, 2),
       'application/json'
     );
-    notify('Backup .smemo.json scaricato!');
+    notify(
+      includeScansInBackup
+        ? 'Backup completo .smemo.json scaricato!'
+        : 'Backup leggero (senza scansioni) scaricato!'
+    );
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -184,7 +193,14 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
                       {counts.notes} Note
                     </span>
                     <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
-                      {counts.journalEntries} Pagine Diario
+                      {counts.journalEntries}{' '}
+                      {counts.journalEntries === 1 ? 'Pagina Diario' : 'Pagine Diario'}
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.editions} {counts.editions === 1 ? 'Edizione' : 'Edizioni'}
+                    </span>
+                    <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
+                      {counts.scans} {counts.scans === 1 ? 'Scansione' : 'Scansioni'}
                     </span>
                     <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-1">
                       {counts.exams} Elementi Bacheca/Libretto
@@ -256,6 +272,15 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
               <HardDrive className="h-4 w-4" />
               Portabilità & Gestione Dati
             </h3>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)]">
+              <input
+                type="checkbox"
+                checked={includeScansInBackup}
+                onChange={(e) => setIncludeScansInBackup(e.target.checked)}
+                className="h-4 w-4 accent-[#FEC502]"
+              />
+              <span>Includi pagine scansionate nel backup .smemo.json</span>
+            </label>
             <div className="grid gap-2.5 sm:grid-cols-2">
               <button
                 type="button"

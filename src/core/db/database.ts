@@ -6,8 +6,10 @@ import type {
   JournalEntry,
   NotePage,
   QuickNoteItem,
+  ScannedPage,
   SettingEntry,
   SmemoBackupPayload,
+  SmemoEdition,
   WhiteboardDoc,
 } from './types';
 
@@ -19,6 +21,8 @@ export class SmemoDB extends Dexie {
   flashcards!: Table<FlashcardItem, string>;
   quickNotes!: Table<QuickNoteItem, string>;
   journalEntries!: Table<JournalEntry, string>;
+  editions!: Table<SmemoEdition, number>;
+  scannedPages!: Table<ScannedPage, string>;
   settings!: Table<SettingEntry, string>;
 
   constructor() {
@@ -42,6 +46,29 @@ export class SmemoDB extends Dexie {
       journalEntries: 'date, mood, updatedAt',
       settings: 'key',
     });
+    this.version(3).stores({
+      notes: 'id, title, course, pinned, updatedAt',
+      exams: 'id, name, status, examDate, priority, order, updatedAt',
+      whiteboards: 'id, title, course, updatedAt',
+      calendarEvents: 'id, start, category',
+      flashcards: 'id, deck, dueAt, createdAt',
+      quickNotes: 'id, done, createdAt',
+      journalEntries: 'date, mood, updatedAt',
+      editions: 'year, status, updatedAt',
+      settings: 'key',
+    });
+    this.version(4).stores({
+      notes: 'id, title, course, pinned, updatedAt',
+      exams: 'id, name, status, examDate, priority, order, updatedAt',
+      whiteboards: 'id, title, course, updatedAt',
+      calendarEvents: 'id, start, category',
+      flashcards: 'id, deck, dueAt, createdAt',
+      quickNotes: 'id, done, createdAt',
+      journalEntries: 'date, mood, updatedAt',
+      editions: 'year, status, updatedAt',
+      scannedPages: 'id, date, editionYear, noteId, createdAt',
+      settings: 'key',
+    });
   }
 }
 
@@ -56,7 +83,11 @@ export async function setSetting(key: string, value: string): Promise<void> {
   await db.settings.put({ key, value });
 }
 
-export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
+export async function exportWorkspaceBackup(options?: {
+  includeScans?: boolean;
+}): Promise<SmemoBackupPayload> {
+  const includeScans = options?.includeScans ?? true;
+
   const [
     notes,
     exams,
@@ -65,6 +96,8 @@ export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
     flashcards,
     quickNotes,
     journalEntries,
+    editions,
+    scannedPages,
     settings,
   ] = await Promise.all([
     db.notes.toArray(),
@@ -74,6 +107,8 @@ export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
     db.flashcards.toArray(),
     db.quickNotes.toArray(),
     db.journalEntries.toArray(),
+    db.editions.toArray(),
+    includeScans ? db.scannedPages.toArray() : Promise.resolve(undefined),
     db.settings.toArray(),
   ]);
 
@@ -89,6 +124,8 @@ export async function exportWorkspaceBackup(): Promise<SmemoBackupPayload> {
       flashcards,
       quickNotes,
       journalEntries,
+      editions,
+      ...(includeScans ? { scannedPages } : {}),
       settings,
     },
   };
@@ -109,6 +146,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       db.flashcards,
       db.quickNotes,
       db.journalEntries,
+      db.editions,
+      db.scannedPages,
       db.settings,
     ],
     async () => {
@@ -120,6 +159,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         db.flashcards.clear(),
         db.quickNotes.clear(),
         db.journalEntries.clear(),
+        db.editions.clear(),
+        db.scannedPages.clear(),
         db.settings.clear(),
       ]);
 
@@ -132,6 +173,9 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       if (payload.data.quickNotes?.length) await db.quickNotes.bulkAdd(payload.data.quickNotes);
       if (payload.data.journalEntries?.length)
         await db.journalEntries.bulkAdd(payload.data.journalEntries);
+      if (payload.data.editions?.length) await db.editions.bulkAdd(payload.data.editions);
+      if (payload.data.scannedPages?.length)
+        await db.scannedPages.bulkAdd(payload.data.scannedPages);
       if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
       await db.settings.put({ key: 'seeded', value: 'true' });
     }

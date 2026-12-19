@@ -7,12 +7,18 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ScanLine,
   Trash2,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
-import type { JournalMood } from '@/core/db/types';
+import type { JournalMood, ScannedPage } from '@/core/db/types';
 import { cn } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { PageScannerModal } from '@/features/scanner/PageScannerModal';
+import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
+import {
+  extractYearFromIsoDate,
+} from '@/features/archive/archiveHelpers';
 import {
   formatJournalChipDate,
   formatJournalDateHeading,
@@ -37,6 +43,26 @@ export const DailyJournalCard: React.FC = () => {
     () => db.journalEntries.orderBy('date').reverse().toArray(),
     []
   ) ?? [];
+
+  const allScans = useLiveQuery(
+    () => db.scannedPages.orderBy('createdAt').reverse().toArray(),
+    []
+  ) ?? [];
+
+  const dayScans = useMemo(
+    () => allScans.filter((s) => s.date === selectedDate && !s.noteId),
+    [allScans, selectedDate]
+  );
+
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
+
+  const handleDeleteScan = async (scanId: string) => {
+    if (!window.confirm('Eliminare questa pagina scansionata?')) return;
+    playSmemoSound('pop');
+    await db.scannedPages.delete(scanId);
+    setLightboxScan(null);
+  };
 
   const savedEntry = useMemo(
     () => allEntries.find((entry) => entry.date === selectedDate) ?? null,
@@ -184,6 +210,18 @@ export const DailyJournalCard: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playSmemoSound('pop');
+                setScannerOpen(true);
+              }}
+              className="smemo-spring-press inline-flex items-center gap-1.5 rounded-md border border-[#111111] bg-[#23B5D7] px-2.5 py-1 text-xs font-bold text-[#111111] transition hover:opacity-90"
+              title="Scansiona la pagina cartacea di questo giorno"
+            >
+              <ScanLine className="h-3.5 w-3.5" />
+              <span>Scansiona</span>
+            </button>
             {saveState === 'saved' && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                 <Check className="h-3 w-3" />
@@ -326,6 +364,42 @@ export const DailyJournalCard: React.FC = () => {
           </div>
         </div>
 
+        {/* Miniature scansioni collegate a questo giorno */}
+        {dayScans.length > 0 && (
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+              Scansioni ({dayScans.length}):
+            </span>
+            {dayScans.map((scan) => (
+              <button
+                key={scan.id}
+                type="button"
+                onClick={() => {
+                  playSmemoSound('pop');
+                  setLightboxScan(scan);
+                }}
+                className="smemo-spring-press relative h-14 w-11 shrink-0 overflow-hidden rounded border border-[var(--smemo-border-strong)] bg-white shadow-2xs hover:border-[#FEC502]"
+                title={scan.title}
+              >
+                <img
+                  src={scan.dataUrl}
+                  alt={scan.title}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="smemo-spring-press flex h-14 w-11 shrink-0 items-center justify-center rounded border border-dashed border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] hover:border-[#23B5D7] hover:text-[#23B5D7]"
+              title="Scansiona un'altra pagina per questo giorno"
+              aria-label="Aggiungi scansione giornaliera"
+            >
+              <ScanLine className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {/* Strip rapida delle pagine già scritte */}
         {recentDates.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--smemo-border-subtle)] pt-3">
@@ -358,6 +432,21 @@ export const DailyJournalCard: React.FC = () => {
           </div>
         )}
       </div>
+
+      <PageScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        defaultDate={selectedDate}
+        defaultEditionYear={extractYearFromIsoDate(selectedDate) ?? 2027}
+        defaultTitle={`Diario · ${formatJournalChipDate(selectedDate)}`}
+        defaultPaperRef={paperRef}
+      />
+
+      <ScanLightboxModal
+        scan={lightboxScan}
+        onClose={() => setLightboxScan(null)}
+        onDelete={handleDeleteScan}
+      />
     </section>
   );
 };

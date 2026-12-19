@@ -7,22 +7,24 @@ import {
 import { getCalendarCopy, getKanbanCopy, getLibrettoCopy } from './profileCopy';
 
 describe('Profili preimpostati e personalizzazione interfaccia', () => {
-  it('espone tutti e 5 i profili preimpostati con Smemo Diario sempre incluso', () => {
+  it('espone i 4 profili preimpostati con Smemo Diario, Timer, Archivio e Shop inclusi', () => {
     expect(PROFILE_PRESETS.map((p) => p.id)).toEqual([
       'personale',
       'professionista',
       'superiori',
       'universita',
-      'creativo',
     ]);
     for (const preset of PROFILE_PRESETS) {
       expect(preset.defaultSections).toContain('oggi');
+      expect(preset.defaultSections).toContain('timer');
+      expect(preset.defaultSections).toContain('archivio');
       expect(preset.defaultSections).toContain('shop');
     }
   });
 
-  it('fa fallback sicuro al profilo personale per ID sconosciuto', () => {
+  it('fa fallback sicuro al profilo personale per ID sconosciuto o rimosso', () => {
     expect(getProfilePreset('inesistente').id).toBe('personale');
+    expect(getProfilePreset('creativo').id).toBe('personale');
     expect(getProfilePreset(undefined).id).toBe('personale');
   });
 

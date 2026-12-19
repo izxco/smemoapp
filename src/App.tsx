@@ -51,8 +51,14 @@ const LibrettoModule = lazy(() =>
 const CalendarModule = lazy(() =>
   import('@/features/calendar/CalendarModule').then((m) => ({ default: m.CalendarModule }))
 );
+const TimerModule = lazy(() =>
+  import('@/features/timer/TimerModule').then((m) => ({ default: m.TimerModule }))
+);
 const FlashcardModule = lazy(() =>
   import('@/features/flashcards/FlashcardModule').then((m) => ({ default: m.FlashcardModule }))
+);
+const ArchiveModule = lazy(() =>
+  import('@/features/archive/ArchiveModule').then((m) => ({ default: m.ArchiveModule }))
 );
 const ShopModule = lazy(() =>
   import('@/features/shop/ShopModule').then((m) => ({ default: m.ShopModule }))
@@ -373,7 +379,9 @@ export function App() {
                 {activeSection === 'calendario' && (
                   <CalendarModule isDark={isDark} profileId={profile.id} />
                 )}
+                {activeSection === 'timer' && <TimerModule />}
                 {activeSection === 'flashcard' && <FlashcardModule />}
+                {activeSection === 'archivio' && <ArchiveModule onNavigate={handleNavigate} />}
                 {activeSection === 'shop' && <ShopModule />}
               </Suspense>
             </ErrorBoundary>

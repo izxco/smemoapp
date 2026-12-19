@@ -6,21 +6,21 @@ import {
   GraduationCap,
   Kanban,
   Layers,
+  Library,
   PenTool,
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Timer,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import { daysUntil } from '@/shared/lib/utils';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
 import type { ProfilePreset } from '@/shared/data/profiles';
-import { PomodoroWidget } from './PomodoroWidget';
 import { DashboardHero } from './components/DashboardHero';
 import { ModulesCarousel, type FeatureCardItem } from './components/ModulesCarousel';
 import { KpiStatsGrid, type DashboardStats } from './components/KpiStatsGrid';
 import { PostItBoard } from './components/PostItBoard';
-import { DailyJournalCard } from './components/DailyJournalCard';
 import { RecentNotesCard, UpcomingAgendaCard } from './components/RecentActivityWidgets';
 
 interface DashboardOggiProps {
@@ -53,6 +53,7 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
   const quickNotes = useLiveQuery(() => db.quickNotes.orderBy('createdAt').reverse().toArray(), []) ?? [];
   const flashcards = useLiveQuery(() => db.flashcards.toArray(), []) ?? [];
   const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
+  const editions = useLiveQuery(() => db.editions.toArray(), []) ?? [];
 
   const totalItems =
     exams.length + allNotes.length + whiteboards.length + flashcards.length + events.length + quickNotes.length;
@@ -176,6 +177,22 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
       onOpen: () => onNavigate('libretto'),
     },
     {
+      id: 'timer',
+      sectionKey: 'timer',
+      isIntro: false,
+      title: navMap.get('timer')?.label ?? 'Smemo Timer',
+      subtitle: navMap.get('timer')?.tagline ?? 'Focus Pomodoro per studio e lavoro',
+      description: 'Avvia sessioni di concentrazione da 25 minuti con pause e avviso sonoro.',
+      metric: 'Focus 25m',
+      engine: 'Smemo Timer',
+      accentBg: 'bg-[#23B5D7] text-[#111111]',
+      accentSoft: 'bg-[#23B5D7]/20 text-[var(--smemo-text)]',
+      burst: 'blue',
+      icon: Timer,
+      cta: 'Avvia',
+      onOpen: () => onNavigate('timer'),
+    },
+    {
       id: 'flashcard',
       sectionKey: 'flashcard',
       isIntro: false,
@@ -190,6 +207,22 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
       icon: Layers,
       cta: 'Apri',
       onOpen: () => onNavigate('flashcard'),
+    },
+    {
+      id: 'archivio',
+      sectionKey: 'archivio',
+      isIntro: false,
+      title: navMap.get('archivio')?.label ?? 'Smemo Archivio',
+      subtitle: navMap.get('archivio')?.tagline ?? 'Le tue edizioni 2026, 2027, 2028',
+      description: 'Colleziona e sfoglia ogni anno con copertina, dediche e pagine salvate.',
+      metric: `${editions.length || 3} edizioni`,
+      engine: 'Smemo Archivio',
+      accentBg: 'bg-[#111111] text-[#FEC502]',
+      accentSoft: 'bg-[#23B5D7]/20 text-[var(--smemo-text)]',
+      burst: 'blue',
+      icon: Library,
+      cta: 'Sfoglia',
+      onOpen: () => onNavigate('archivio'),
     },
     {
       id: 'shop',
@@ -263,12 +296,10 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <DailyJournalCard />
           <PostItBoard quickNotes={quickNotes} />
           <RecentNotesCard notes={notes} onNavigate={onNavigate} />
         </div>
         <div className="space-y-6">
-          <PomodoroWidget />
           <UpcomingAgendaCard
             events={events}
             activeExamsCount={stats.activeExamsCount}

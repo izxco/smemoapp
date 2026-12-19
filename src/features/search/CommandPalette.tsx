@@ -10,12 +10,14 @@ import {
   GraduationCap,
   Kanban,
   Layers,
+  Library,
   PenTool,
   Plus,
   Search,
   ShoppingBag,
   Sparkles,
   Sun,
+  Timer,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
@@ -52,7 +54,9 @@ const SECTION_ICONS: Record<SectionId, React.ComponentType<{ className?: string 
   kanban: Kanban,
   libretto: GraduationCap,
   calendario: Calendar,
+  timer: Timer,
   flashcard: Layers,
+  archivio: Library,
   shop: ShoppingBag,
 };
 

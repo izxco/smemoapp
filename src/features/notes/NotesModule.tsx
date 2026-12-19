@@ -5,16 +5,23 @@ import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import {
+  BookHeart,
   ChevronLeft,
   Download,
   FilePlus2,
+  FileText,
   Pin,
+  ScanLine,
   Search,
   Trash2,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
-import type { NotePage } from '@/core/db/types';
+import type { NotePage, ScannedPage } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { PageScannerModal } from '@/features/scanner/PageScannerModal';
+import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
+import { DailyJournalCard } from '@/features/dashboard/components/DailyJournalCard';
 
 const EMOJI_CHOICES = ['💡', '📘', '🎨', '⚡', '🧠', '📝', '🔥', '📐', '🧪', '🎯'];
 
@@ -131,8 +138,17 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   mobileViewNonce = 0,
 }) => {
   const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), []) ?? [];
+  const journalCount = useLiveQuery(() => db.journalEntries.count(), []) ?? 0;
+  const allScans = useLiveQuery(() => db.scannedPages.orderBy('createdAt').reverse().toArray(), []) ?? [];
+  const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const activeEditionYear =
+    Number(settings.find((s) => s.key === 'activeEditionYear')?.value) || 2027;
+
+  const [subTab, setSubTab] = useState<'pages' | 'journal'>('pages');
   const [filter, setFilter] = useState('');
   const [mobileView, setMobileView] = useState<'list' | 'editor'>(mobileInitialView);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
 
   useEffect(() => {
     setMobileView(mobileInitialView);
@@ -152,6 +168,18 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   const activeNote =
     notes.find((n) => n.id === selectedNoteId) ?? filteredNotes[0] ?? null;
+
+  const activeNoteScans = useMemo(
+    () => (activeNote ? allScans.filter((s) => s.noteId === activeNote.id) : []),
+    [allScans, activeNote]
+  );
+
+  const handleDeleteScan = async (scanId: string) => {
+    if (!window.confirm('Eliminare questa pagina scansionata?')) return;
+    playSmemoSound('pop');
+    await db.scannedPages.delete(scanId);
+    setLightboxScan(null);
+  };
 
   useEffect(() => {
     if (!selectedNoteId && activeNote) {
@@ -181,6 +209,9 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Eliminare questa pagina di appunti?')) return;
+    // Mantiene le eventuali scansioni archiviate in Smemo Archivio scollegando noteId
+    const linkedScans = allScans.filter((s) => s.noteId === id);
+    await Promise.all(linkedScans.map((s) => db.scannedPages.update(s.id, { noteId: undefined })));
     await db.notes.delete(id);
     if (selectedNoteId === id) {
       const remaining = notes.filter((n) => n.id !== id);
@@ -193,7 +224,59 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-180px)] max-w-7xl flex-col gap-3 lg:h-[calc(100dvh-115px)] lg:flex-row lg:gap-4">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3 pb-8 lg:h-[calc(100dvh-115px)] lg:pb-0">
+      {/* Switch sotto-sezioni Smemo Note: Pagine | Journaling */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Sotto-sezioni Smemo Note"
+          className="inline-flex items-center gap-1 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'pages'}
+            onClick={() => {
+              playSmemoSound('pop');
+              setSubTab('pages');
+            }}
+            className={cn(
+              'smemo-spring-press inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold uppercase transition-colors',
+              subTab === 'pages'
+                ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
+                : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+            )}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Pagine ({notes.length})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'journal'}
+            onClick={() => {
+              playSmemoSound('pop');
+              setSubTab('journal');
+            }}
+            className={cn(
+              'smemo-spring-press inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold uppercase transition-colors',
+              subTab === 'journal'
+                ? 'bg-[#E75792] text-white'
+                : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+            )}
+          >
+            <BookHeart className="h-3.5 w-3.5" />
+            <span>Journaling ({journalCount})</span>
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'journal' ? (
+        <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto pb-8">
+          <DailyJournalCard />
+        </div>
+      ) : (
+        <div className="flex min-h-[calc(100dvh-225px)] flex-1 flex-col gap-3 lg:min-h-0 lg:flex-row lg:gap-4">
       {/* Colonna lista pagine (su mobile è la vista di default quando si apre Note) */}
       <div
         className={cn(
@@ -333,21 +416,35 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    db.notes.update(activeNote.id, { pinned: !activeNote.pinned })
-                  }
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition',
-                    activeNote.pinned
-                      ? 'border-[#080808] bg-[#FEC502] text-[#080808]'
-                      : 'border-[var(--smemo-border)] text-[var(--smemo-text-muted)] hover:border-[var(--smemo-border-strong)]'
-                  )}
-                >
-                  <Pin className="h-3.5 w-3.5" />
-                  {activeNote.pinned ? 'Fissata' : 'Fissa in cima'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSmemoSound('pop');
+                      setScannerOpen(true);
+                    }}
+                    className="smemo-spring-press inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-[#23B5D7] px-3 py-1.5 text-xs font-bold text-[#111111] transition hover:opacity-90"
+                    title="Scansiona una pagina cartacea e allegala a questa nota"
+                  >
+                    <ScanLine className="h-3.5 w-3.5" />
+                    <span>Scansiona pagina</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      db.notes.update(activeNote.id, { pinned: !activeNote.pinned })
+                    }
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition',
+                      activeNote.pinned
+                        ? 'border-[#080808] bg-[#FEC502] text-[#080808]'
+                        : 'border-[var(--smemo-border)] text-[var(--smemo-text-muted)] hover:border-[var(--smemo-border-strong)]'
+                    )}
+                  >
+                    <Pin className="h-3.5 w-3.5" />
+                    {activeNote.pinned ? 'Fissata' : 'Fissa in cima'}
+                  </button>
+                </div>
               </div>
 
               <input
@@ -361,6 +458,42 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                 placeholder="Titolo pagina..."
                 className="mt-3 w-full bg-transparent text-2xl font-extrabold tracking-tight outline-none sm:text-3xl"
               />
+
+              {/* Strip miniature pagine cartacee scansionate allegate alla nota */}
+              {activeNoteScans.length > 0 && (
+                <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                    Scansioni ({activeNoteScans.length}):
+                  </span>
+                  {activeNoteScans.map((scan) => (
+                    <button
+                      key={scan.id}
+                      type="button"
+                      onClick={() => {
+                        playSmemoSound('pop');
+                        setLightboxScan(scan);
+                      }}
+                      className="smemo-spring-press group relative h-12 w-10 shrink-0 overflow-hidden rounded border border-[var(--smemo-border-strong)] bg-white shadow-2xs hover:border-[#FEC502]"
+                      title={scan.title}
+                    >
+                      <img
+                        src={scan.dataUrl}
+                        alt={scan.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setScannerOpen(true)}
+                    className="smemo-spring-press flex h-12 w-10 shrink-0 items-center justify-center rounded border border-dashed border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] hover:border-[#23B5D7] hover:text-[#23B5D7]"
+                    title="Aggiungi un'altra scansione"
+                    aria-label="Aggiungi scansione"
+                  >
+                    <ScanLine className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             <BlockNotePane
@@ -386,6 +519,22 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
           </div>
         )}
       </div>
+
+      <PageScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        defaultEditionYear={activeEditionYear}
+        noteId={activeNote?.id}
+        defaultTitle={activeNote?.title ? `Scansione · ${activeNote.title}` : ''}
+      />
+
+      <ScanLightboxModal
+        scan={lightboxScan}
+        onClose={() => setLightboxScan(null)}
+        onDelete={handleDeleteScan}
+      />
+        </div>
+      )}
     </div>
   );
 };

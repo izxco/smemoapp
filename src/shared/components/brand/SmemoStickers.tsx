@@ -329,12 +329,35 @@ export const ModuleStickerIcon: React.FC<{
           <rect x="12" y="28" width="16" height="2.4" rx="1.2" fill="#111111" />
         </svg>
       );
+    case 'timer':
+      return (
+        <svg viewBox="0 0 40 40" className={cn('shrink-0', className)} aria-hidden="true">
+          <rect x="16" y="4" width="8" height="4" rx="1.5" fill="#111111" />
+          <line x1="29" y1="10" x2="32.5" y2="7" stroke="#111111" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="20" cy="22" r="13" fill="#23B5D7" stroke="#111111" strokeWidth="2.2" />
+          <circle cx="20" cy="22" r="9.5" fill="#FFFFFF" stroke="#111111" strokeWidth="1.8" />
+          <path d="M20 15.5V22L24.5 24.5" stroke="#E75792" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="20" cy="22" r="2" fill="#FEC502" stroke="#111111" strokeWidth="1.2" />
+        </svg>
+      );
     case 'flashcard':
       return (
         <svg viewBox="0 0 40 40" className={cn('shrink-0', className)} aria-hidden="true">
           <rect x="6" y="10" width="22" height="24" rx="4" transform="rotate(-7 17 22)" fill="#23B5D7" stroke="#111111" strokeWidth="2.2" />
           <rect x="12" y="7" width="22" height="24" rx="4" transform="rotate(6 23 19)" fill="#FEC502" stroke="#111111" strokeWidth="2.2" />
           <path d="M23 13L24.4 17.1L28.5 18.5L24.4 19.9L23 24L21.6 19.9L17.5 18.5L21.6 17.1L23 13Z" fill="#FFFFFF" stroke="#111111" strokeWidth="1.6" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'archivio':
+      return (
+        <svg viewBox="0 0 40 40" className={cn('shrink-0', className)} aria-hidden="true">
+          <rect x="6" y="10" width="9" height="24" rx="2" fill="#23B5D7" stroke="#111111" strokeWidth="2.2" />
+          <rect x="15.5" y="6" width="9" height="28" rx="2" fill="#111111" stroke="#111111" strokeWidth="2.2" />
+          <rect x="25" y="9" width="9" height="25" rx="2" fill="#E75792" stroke="#111111" strokeWidth="2.2" />
+          <line x1="8.5" y1="16" x2="12.5" y2="16" stroke="#111111" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="18" y1="13" x2="22" y2="13" stroke="#FEC502" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="18" y1="27" x2="22" y2="27" stroke="#FEC502" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="27.5" y1="15" x2="31.5" y2="15" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
     case 'shop':

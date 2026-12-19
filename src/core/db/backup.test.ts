@@ -67,6 +67,31 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
       paperRef: 'Edizione 2027 · 19 dicembre',
       updatedAt: 2500,
     });
+    await db.editions.add({
+      year: 2027,
+      title: 'Smemo 27 · Test',
+      tagline: 'Edizione attiva di prova',
+      coverStyle: 'all-black',
+      themeColor: '#FEC502',
+      status: 'active',
+      memoriesNote: 'Ricordo speciale 2027',
+      updatedAt: 3000,
+    });
+    await db.scannedPages.add({
+      id: 'scan1',
+      date: '2026-12-19',
+      editionYear: 2027,
+      noteId: 'n1',
+      title: 'Appunti lavagna',
+      paperRef: 'Ed. 2027 · 19 dic',
+      dataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+      mimeType: 'image/jpeg',
+      width: 900,
+      height: 1200,
+      byteSize: 12000,
+      filter: 'clean',
+      createdAt: 3100,
+    });
     await setSetting('profileId', 'professionista');
     await setSetting('theme', 'dark-punk');
 
@@ -79,6 +104,11 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     expect(backup.data.calendarEvents).toHaveLength(1);
     expect(backup.data.calendarEvents[0].paperRef).toBe('Edizione 2027 · 16 dicembre');
     expect(backup.data.journalEntries).toHaveLength(1);
+    expect(backup.data.editions).toHaveLength(1);
+    expect(backup.data.scannedPages).toHaveLength(1);
+
+    const lightBackup = await exportWorkspaceBackup({ includeScans: false });
+    expect(lightBackup.data.scannedPages).toBeUndefined();
 
     // Svuota tutto e verifica che il DB sia vuoto
     await clearWorkspaceData();
@@ -86,6 +116,8 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     expect(await db.notes.count()).toBe(0);
     expect(await db.exams.count()).toBe(0);
     expect(await db.journalEntries.count()).toBe(0);
+    expect(await db.editions.count()).toBe(0);
+    expect(await db.scannedPages.count()).toBe(0);
 
     // Reimporta il backup
     await importWorkspaceBackup(backup);
@@ -94,6 +126,8 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     const restoredExams = await db.exams.toArray();
     const restoredEvents = await db.calendarEvents.toArray();
     const restoredJournal = await db.journalEntries.toArray();
+    const restoredEditions = await db.editions.toArray();
+    const restoredScans = await db.scannedPages.toArray();
     const restoredProfile = await db.settings.get('profileId');
 
     expect(restoredNotes).toHaveLength(1);
@@ -103,6 +137,10 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     expect(restoredEvents[0].paperRef).toBe('Edizione 2027 · 16 dicembre');
     expect(restoredJournal).toHaveLength(1);
     expect(restoredJournal[0].content).toBe('Ottima sessione di lavoro sul diario digitale!');
+    expect(restoredEditions).toHaveLength(1);
+    expect(restoredEditions[0].memoriesNote).toBe('Ricordo speciale 2027');
+    expect(restoredScans).toHaveLength(1);
+    expect(restoredScans[0].noteId).toBe('n1');
     expect(restoredProfile?.value).toBe('professionista');
   });
 

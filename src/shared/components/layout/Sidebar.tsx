@@ -5,12 +5,14 @@ import {
   GraduationCap,
   Kanban,
   Layers,
+  Library,
   PenTool,
   Search,
   Settings,
   ShoppingBag,
   SlidersHorizontal,
   Sun,
+  Timer,
   X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -49,7 +51,9 @@ const sectionIconMap: Record<SectionId, React.ComponentType<{ className?: string
   kanban: Kanban,
   libretto: GraduationCap,
   calendario: Calendar,
+  timer: Timer,
   flashcard: Layers,
+  archivio: Library,
   shop: ShoppingBag,
 };
 

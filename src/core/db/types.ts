@@ -62,6 +62,21 @@ export interface JournalEntry {
   updatedAt: number;
 }
 
+export type EditionCoverStyle = 'all-black' | 'giallo-pop' | 'blu-smemo' | 'rosa-pop' | 'classic';
+export type EditionStatus = 'archived' | 'active' | 'upcoming';
+
+export interface SmemoEdition {
+  year: number; // chiave primaria (es. 2026, 2027, 2028)
+  title: string;
+  tagline: string;
+  coverStyle: EditionCoverStyle;
+  coverImageUrl?: string;
+  themeColor: string;
+  status: EditionStatus;
+  memoriesNote: string;
+  updatedAt: number;
+}
+
 export interface FlashcardItem {
   id: string;
   deck: string;
@@ -85,6 +100,24 @@ export interface SettingEntry {
   value: string;
 }
 
+export type ScanFilterMode = 'original' | 'clean' | 'bw';
+
+export interface ScannedPage {
+  id: string;
+  date: string; // YYYY-MM-DD
+  editionYear: number; // es. 2026, 2027 (collegato a Smemo Archivio)
+  noteId?: string; // collegato opzionalmente a Smemo Note
+  title: string;
+  paperRef?: string;
+  dataUrl: string; // WebP/JPEG compresso (max ~1500px)
+  mimeType: 'image/webp' | 'image/jpeg';
+  width: number;
+  height: number;
+  byteSize: number;
+  filter: ScanFilterMode;
+  createdAt: number;
+}
+
 export interface SmemoBackupPayload {
   app: 'SMEMO';
   schemaVersion: 1;
@@ -97,6 +130,8 @@ export interface SmemoBackupPayload {
     flashcards: FlashcardItem[];
     quickNotes: QuickNoteItem[];
     journalEntries?: JournalEntry[];
+    editions?: SmemoEdition[];
+    scannedPages?: ScannedPage[];
     settings: SettingEntry[];
   };
 }

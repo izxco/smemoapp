@@ -1,4 +1,5 @@
 import { db } from './database';
+import { getDefaultEditions } from '@/features/archive/archiveHelpers';
 
 /**
  * Inizializza le impostazioni base al primo avvio senza popolare dati demo finti.
@@ -29,6 +30,58 @@ export async function ensureInitialized(): Promise<void> {
     }
     await db.settings.put({ key: 'shopModuleAdded', value: 'true' });
   }
+
+  // Inizializza le edizioni annuali 2026, 2027 e 2028 e abilita Smemo Archivio (una sola volta)
+  const archiveMigrated = await db.settings.get('archiveModuleAdded');
+  if (!archiveMigrated) {
+    const editionsCount = await db.editions.count();
+    if (editionsCount === 0) {
+      await db.editions.bulkPut(getDefaultEditions());
+    }
+    const existingActive = await db.settings.get('activeEditionYear');
+    if (!existingActive) {
+      await db.settings.put({ key: 'activeEditionYear', value: '2027' });
+    }
+    const existingSections = await db.settings.get('enabledSections');
+    if (existingSections?.value) {
+      try {
+        const parsed = JSON.parse(existingSections.value);
+        if (Array.isArray(parsed) && !parsed.includes('archivio')) {
+          await db.settings.put({
+            key: 'enabledSections',
+            value: JSON.stringify([...parsed, 'archivio']),
+          });
+        }
+      } catch {
+        // ignora JSON malformato
+      }
+    }
+    await db.settings.put({ key: 'archiveModuleAdded', value: 'true' });
+  }
+
+  // Abilita automaticamente Smemo Timer e migra l'eventuale vecchio profilo 'creativo' a 'personale'
+  const timerMigrated = await db.settings.get('timerModuleAdded');
+  if (!timerMigrated) {
+    const existingProfile = await db.settings.get('profileId');
+    if (existingProfile?.value === 'creativo') {
+      await db.settings.put({ key: 'profileId', value: 'personale' });
+    }
+    const existingSections = await db.settings.get('enabledSections');
+    if (existingSections?.value) {
+      try {
+        const parsed = JSON.parse(existingSections.value);
+        if (Array.isArray(parsed) && !parsed.includes('timer')) {
+          await db.settings.put({
+            key: 'enabledSections',
+            value: JSON.stringify([...parsed, 'timer']),
+          });
+        }
+      } catch {
+        // ignora JSON malformato
+      }
+    }
+    await db.settings.put({ key: 'timerModuleAdded', value: 'true' });
+  }
 }
 
 /**
@@ -45,6 +98,8 @@ export async function clearWorkspaceData(): Promise<void> {
       db.flashcards,
       db.quickNotes,
       db.journalEntries,
+      db.editions,
+      db.scannedPages,
     ],
     async () => {
       await Promise.all([
@@ -55,6 +110,8 @@ export async function clearWorkspaceData(): Promise<void> {
         db.flashcards.clear(),
         db.quickNotes.clear(),
         db.journalEntries.clear(),
+        db.editions.clear(),
+        db.scannedPages.clear(),
       ]);
     }
   );

@@ -122,30 +122,6 @@ export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
           passed: { title: 'Completato', subtitle: 'Consegnato' },
         },
       };
-    case 'creativo':
-      return {
-        title: 'SMEMO BACHECA · PIPELINE CREATIVA',
-        subtitle:
-          'Segui ogni idea dallo schizzo iniziale fino alla pubblicazione o consegna finale.',
-        addButton: 'Nuovo Progetto',
-        modalTitle: 'Nuova Idea / Progetto',
-        saveButton: 'Salva Progetto',
-        titlePlaceholder: 'Es. Illustrazione copertina',
-        personPlaceholder: 'Serie / Committente',
-        notesPlaceholder: 'Moodboard, palette, note creative...',
-        deleteConfirm: 'Eliminare questo progetto dalla bacheca?',
-        showCfu: false,
-        promptGradeOnDone: false,
-        gradeMin: 1,
-        gradeMax: 100,
-        defaultGrade: '100',
-        columns: {
-          todo: { title: 'Ispirazione', subtitle: 'Idee raccolte' },
-          studying: { title: 'Bozza', subtitle: 'Work in progress' },
-          booked: { title: 'Rifinitura', subtitle: 'Ultimi dettagli' },
-          passed: { title: 'Pubblicato', subtitle: 'Completato' },
-        },
-      };
     default:
       return {
         title: 'SMEMO BACHECA · OBIETTIVI & TO-DO',
@@ -284,19 +260,6 @@ export function getCalendarCopy(profileId: ProfilePresetId): CalendarProfileCopy
           appello: { label: 'Consegna / Milestone', color: '#E75792' },
           studio: { label: 'Deep Work / Focus', color: '#FEC502' },
           scadenza: { label: 'Scadenza Urgente', color: '#DA2222' },
-        },
-      };
-    case 'creativo':
-      return {
-        title: 'SMEMO CALENDARIO · CONSEGNE & SESSIONI',
-        subtitle: 'Organizza brief, sessioni creative, revisioni e date di pubblicazione.',
-        titlePlaceholder: 'Titolo (es. Revisione layout finale)',
-        locationPlaceholder: 'Studio / Online',
-        categories: {
-          lezione: { label: 'Brief / Revisione', color: '#23B5D7' },
-          appello: { label: 'Pubblicazione / Lancio', color: '#E75792' },
-          studio: { label: 'Sessione Creativa', color: '#FEC502' },
-          scadenza: { label: 'Deadline', color: '#DA2222' },
         },
       };
     default:

@@ -5,7 +5,9 @@ export type SectionId =
   | 'kanban'
   | 'libretto'
   | 'calendario'
+  | 'timer'
   | 'flashcard'
+  | 'archivio'
   | 'shop';
 
 export interface NavItemConfig {
@@ -53,10 +55,22 @@ export const NAV_ITEMS: NavItemConfig[] = [
     tagline: 'Agenda lezioni, studio e appelli d’esame',
   },
   {
+    id: 'timer',
+    label: 'Smemo Timer',
+    shortLabel: 'Timer',
+    tagline: 'Focus Pomodoro dedicato per studio e lavoro concentrato',
+  },
+  {
     id: 'flashcard',
     label: 'Smemo Ripasso',
     shortLabel: 'Ripasso',
     tagline: 'Schede di studio a ripetizione spaziata',
+  },
+  {
+    id: 'archivio',
+    label: 'Smemo Archivio',
+    shortLabel: 'Archivio',
+    tagline: 'Le tue edizioni 2026, 2027, 2028 sfogliabili anno per anno',
   },
   {
     id: 'shop',

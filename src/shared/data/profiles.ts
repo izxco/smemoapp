@@ -5,8 +5,7 @@ export type ProfilePresetId =
   | 'personale'
   | 'professionista'
   | 'superiori'
-  | 'universita'
-  | 'creativo';
+  | 'universita';
 
 export interface ProfilePreset {
   id: ProfilePresetId;
@@ -35,7 +34,7 @@ export const PROFILE_PRESETS: ProfilePreset[] = [
     emoji: '✨',
     description: 'Diario giornaliero, note libere, to-do, agenda personale e schizzi.',
     defaultTheme: 'classic',
-    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'calendario', 'shop'],
+    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'calendario', 'timer', 'archivio', 'shop'],
     defaultUserName: 'Il mio Diario',
     heroTitle: 'IL TUO SPAZIO PERSONALE',
     heroSubtitle:
@@ -54,7 +53,7 @@ export const PROFILE_PRESETS: ProfilePreset[] = [
     emoji: '💼',
     description: 'Progetti, meeting notes, scadenze clienti, lavagna brainstorming e timer focus.',
     defaultTheme: 'blu-smemo',
-    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'calendario', 'shop'],
+    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'calendario', 'timer', 'archivio', 'shop'],
     defaultUserName: 'Workspace Pro',
     heroTitle: 'IL TUO WORKSPACE QUOTIDIANO',
     heroSubtitle:
@@ -75,7 +74,7 @@ export const PROFILE_PRESETS: ProfilePreset[] = [
     emoji: '🎒',
     description: 'Diario scolastico, compiti, interrogazioni, voti, agenda verifiche e ripasso.',
     defaultTheme: 'giallo-pop',
-    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'libretto', 'calendario', 'flashcard', 'shop'],
+    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'libretto', 'calendario', 'timer', 'flashcard', 'archivio', 'shop'],
     defaultUserName: 'Studente Superiori',
     heroTitle: 'IL TUO DIARIO SCOLASTICO',
     heroSubtitle:
@@ -94,7 +93,7 @@ export const PROFILE_PRESETS: ProfilePreset[] = [
     emoji: '🎓',
     description: 'Libretto esami con media ponderata e CFU, piano sessione, appunti, appelli e ripasso.',
     defaultTheme: 'classic',
-    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'libretto', 'calendario', 'flashcard', 'shop'],
+    defaultSections: ['oggi', 'appunti', 'lavagna', 'kanban', 'libretto', 'calendario', 'timer', 'flashcard', 'archivio', 'shop'],
     defaultUserName: 'Studente Universitario',
     heroTitle: 'IL TUO DIARIO UNIVERSITARIO',
     heroSubtitle:
@@ -105,25 +104,6 @@ export const PROFILE_PRESETS: ProfilePreset[] = [
       calendario: { tagline: 'Agenda lezioni, studio e appelli d’esame' },
     },
     showAcademicKpis: true,
-  },
-  {
-    id: 'creativo',
-    label: 'Creativo & Visual',
-    shortLabel: 'Creativo',
-    emoji: '🎨',
-    description: 'Lavagna a mano libera, moodboard, note creative, idee rapide e calendario consegne.',
-    defaultTheme: 'dark-punk',
-    defaultSections: ['oggi', 'lavagna', 'appunti', 'kanban', 'calendario', 'shop'],
-    defaultUserName: 'Studio Creativo',
-    heroTitle: 'LE TUE IDEE, IL TUO STILE',
-    heroSubtitle:
-      'Disegna, schizza, raccogli ispirazioni e organizza progetti creativi con lavagna e note sempre offline.',
-    sectionOverrides: {
-      lavagna: { tagline: 'Schizzi a mano libera, storyboard e mappe visive' },
-      kanban: { tagline: 'Pipeline idee, bozze e consegne creative' },
-      calendario: { tagline: 'Scadenze, pubblicazioni e sessioni creative' },
-    },
-    showAcademicKpis: false,
   },
 ];
 
