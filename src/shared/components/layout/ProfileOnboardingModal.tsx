@@ -7,7 +7,7 @@ import {
   PROFILE_PRESETS,
   type ProfilePresetId,
 } from '@/shared/data/profiles';
-import { SmemoWordmark, TricolorBar } from '@/shared/components/brand/BrandAssets';
+import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 
 interface ProfileOnboardingModalProps {
   open: boolean;
@@ -85,10 +85,8 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="smemo-paper-card flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] shadow-xl"
+        className="smemo-glass-card-strong flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden text-[var(--smemo-text)] shadow-2xl"
       >
-        <TricolorBar className="h-[3px]" />
-
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--smemo-border)] px-6 py-4">
           <div className="flex items-center gap-3">
             <SmemoWordmark variant="black" size="md" className="dark:brightness-0 dark:invert" />

@@ -31,8 +31,8 @@ export const ExamCardView: React.FC<ExamCardViewProps> = ({
   return (
     <div
       className={cn(
-        'rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4 transition hover:border-[var(--smemo-border-strong)]',
-        isOverlay && 'rotate-1 shadow-lg ring-1 ring-[#FEC502]'
+        'smemo-spring-card rounded-2xl border border-[var(--smemo-glass-border)] bg-white/62 p-4 backdrop-blur-md transition hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.06]',
+        isOverlay && 'rotate-1 shadow-xl ring-2 ring-[#FEC502]'
       )}
     >
       <div className="flex items-start justify-between gap-2">

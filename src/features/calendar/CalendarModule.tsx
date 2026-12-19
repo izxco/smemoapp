@@ -195,12 +195,12 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
       </div>
 
       {/* Calendario */}
-      <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-3">
+      <div className="smemo-glass-card p-3">
         <ScheduleXCalendar calendarApp={calendar} />
       </div>
 
       {/* Lista rapida eventi con filtro rimando agenda cartacea */}
-      <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-4">
+      <div className="smemo-glass-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
             Tutti gli impegni salvati ({displayedEvents.length})
@@ -245,7 +245,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
               <div
                 key={ev.id}
                 onClick={() => setSelectedEvent(ev)}
-                className="smemo-spring-card flex cursor-pointer items-start justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 hover:border-[var(--smemo-ink)]"
+                className="smemo-spring-card flex cursor-pointer items-start justify-between gap-2 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/50 p-3 backdrop-blur-sm hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04]"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -296,7 +296,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="smemo-pop-card w-full max-w-md space-y-3 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+            className="smemo-glass-card-strong w-full max-w-md space-y-3 p-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -362,7 +362,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
           <form
             onSubmit={handleAddEvent}
             onClick={(e) => e.stopPropagation()}
-            className="smemo-pop-card w-full max-w-md space-y-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+            className="smemo-glass-card-strong w-full max-w-md space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">

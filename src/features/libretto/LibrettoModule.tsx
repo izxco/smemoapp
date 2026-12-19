@@ -246,8 +246,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
 
       {/* KPI */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4">
-          <span className="absolute inset-x-0 top-0 h-[2px] bg-[#23B5D7]" />
+        <div className="smemo-glass-card smemo-glass-tint-cyan relative overflow-hidden p-4 sm:p-5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
             {copy.avgLabel}
           </div>
@@ -260,8 +259,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
         </div>
 
         {copy.showDegreeBase ? (
-          <div className="relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4">
-            <span className="absolute inset-x-0 top-0 h-[2px] bg-[#E75792]" />
+          <div className="smemo-glass-card smemo-glass-tint-pink relative overflow-hidden p-4 sm:p-5">
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
               <span>Base Laurea</span>
               <Award className="h-4 w-4 text-[#FEC502]" />
@@ -275,8 +273,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
             </div>
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4">
-            <span className="absolute inset-x-0 top-0 h-[2px] bg-[#E75792]" />
+          <div className="smemo-glass-card smemo-glass-tint-pink relative overflow-hidden p-4 sm:p-5">
             <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
               <span>Scala</span>
               <Award className="h-4 w-4 text-[#FEC502]" />
@@ -288,8 +285,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
           </div>
         )}
 
-        <div className="relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4">
-          <span className="absolute inset-x-0 top-0 h-[2px] bg-[#FEC502]" />
+        <div className="smemo-glass-card smemo-glass-tint-yellow relative overflow-hidden p-4 sm:p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
             <span>{copy.showCfu ? 'CFU Superati' : 'Completati'}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
@@ -316,7 +312,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
         </div>
 
         {/* Simulatore prossimo voto */}
-        <div className="rounded-lg border border-[#FEC502]/70 bg-[#FEC502]/15 p-4">
+        <div className="smemo-glass-card smemo-glass-tint-yellow p-4 sm:p-5">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
             <Calculator className="h-4 w-4 text-[var(--smemo-text)]" />
             <span>Simula Prossimo</span>
@@ -358,7 +354,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
 
       {/* Grafico + Form aggiunta rapida */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="smemo-pop-card rounded-lg bg-[var(--smemo-surface-elevated)] p-5 lg:col-span-2">
+        <div className="smemo-glass-card p-5 lg:col-span-2">
           <div className="mb-3 flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-[#23B5D7]" />
             <h2 className="text-base font-extrabold uppercase">Andamento & Media Progressiva</h2>
@@ -406,7 +402,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
         {/* Form rapido */}
         <form
           onSubmit={handleQuickAddPassed}
-          className="smemo-pop-card flex flex-col justify-between rounded-lg bg-[var(--smemo-surface-elevated)] p-5"
+          className="smemo-glass-card flex flex-col justify-between p-5"
         >
           <div className="space-y-3">
             <h2 className="text-base font-extrabold uppercase">{copy.quickAddTitle}</h2>
@@ -469,7 +465,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
       </div>
 
       {/* Tabella */}
-      <div className="smemo-pop-card overflow-hidden rounded-lg bg-[var(--smemo-surface-elevated)]">
+      <div className="smemo-glass-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--smemo-border)] px-6 py-4">
           <h2 className="font-display text-base uppercase">
             {copy.allItemsTitle} ({exams.length})

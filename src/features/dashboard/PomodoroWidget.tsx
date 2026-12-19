@@ -84,12 +84,8 @@ export const PomodoroWidget: React.FC = () => {
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <div className="group/timer smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
-      <span
-        className="absolute inset-x-0 top-0 h-1"
-        style={{ backgroundColor: dynamicColor }}
-      />
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+    <div className="group/timer smemo-glass-card relative overflow-hidden p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <StopwatchSticker
             running={running}
@@ -120,14 +116,14 @@ export const PomodoroWidget: React.FC = () => {
       </div>
 
       {/* Mode tabs */}
-      <div className="mt-4 grid grid-cols-3 gap-1 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-1">
+      <div className="mt-4 grid grid-cols-3 gap-1 rounded-full border border-[var(--smemo-border-subtle)] bg-white/45 p-1 backdrop-blur-sm dark:bg-white/[0.05]">
         {(Object.keys(MODES) as TimerMode[]).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => switchMode(m)}
             className={cn(
-              'smemo-spring-press rounded py-1.5 text-xs font-semibold transition-colors',
+              'smemo-spring-press rounded-full py-1.5 text-xs font-semibold transition-colors',
               mode === m
                 ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
                 : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'

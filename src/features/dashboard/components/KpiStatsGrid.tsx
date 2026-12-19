@@ -27,7 +27,7 @@ interface KpiStatsGridProps {
 }
 
 const KPI_CARD_CLS =
-  'smemo-spring-card group relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4 text-left hover:border-[var(--smemo-ink)] dark:hover:border-[#FEC502]';
+  'smemo-glass-card smemo-spring-card group relative overflow-hidden p-4 text-left hover:border-[var(--smemo-ink)]/30 dark:hover:border-[#FEC502]/50 sm:p-5';
 
 export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
   stats,
@@ -46,9 +46,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
         <button
           type="button"
           onClick={() => go('appunti')}
-          className={`${KPI_CARD_CLS} bg-[#23B5D7]/[0.07] dark:bg-[#23B5D7]/[0.08]`}
+          className={`${KPI_CARD_CLS} smemo-glass-tint-cyan`}
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#23B5D7]" />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#0e7490] dark:text-[#6AD9F9]">
               Note
@@ -67,9 +66,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
         <button
           type="button"
           onClick={() => go('kanban')}
-          className={`${KPI_CARD_CLS} bg-[#FEC502]/[0.10] dark:bg-[#FEC502]/[0.08]`}
+          className={`${KPI_CARD_CLS} smemo-glass-tint-yellow`}
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#FEC502]" />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#926900] dark:text-[#FEC502]">
               Bacheca
@@ -93,9 +91,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
         <button
           type="button"
           onClick={() => go('calendario')}
-          className={`${KPI_CARD_CLS} bg-[#E75792]/[0.08] dark:bg-[#E75792]/[0.09]`}
+          className={`${KPI_CARD_CLS} smemo-glass-tint-pink`}
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[#E75792]" />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#be185d] dark:text-[#FF66B8]">
               Agenda
@@ -119,9 +116,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
         <button
           type="button"
           onClick={() => go('lavagna')}
-          className={`${KPI_CARD_CLS} bg-[#23B5D7]/[0.05] dark:bg-white/[0.04]`}
+          className={`${KPI_CARD_CLS} smemo-glass-tint-ink`}
         >
-          <span className="absolute inset-x-0 top-0 h-1 bg-[var(--smemo-ink)]" />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
               Lavagne
@@ -152,9 +148,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
       <button
         type="button"
         onClick={() => go('kanban')}
-        className={`${KPI_CARD_CLS} bg-[#E75792]/[0.08] dark:bg-[#E75792]/[0.09]`}
+        className={`${KPI_CARD_CLS} smemo-glass-tint-pink`}
       >
-        <span className="absolute inset-x-0 top-0 h-1 bg-[#E75792]" />
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#be185d] dark:text-[#FF66B8]">
             {profile.id === 'superiori' ? 'Prossima Verifica' : 'Prossimo Appello'}
@@ -191,9 +186,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
       <button
         type="button"
         onClick={() => go('libretto')}
-        className={`${KPI_CARD_CLS} bg-[#23B5D7]/[0.07] dark:bg-[#23B5D7]/[0.08]`}
+        className={`${KPI_CARD_CLS} smemo-glass-tint-cyan`}
       >
-        <span className="absolute inset-x-0 top-0 h-1 bg-[#23B5D7]" />
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#0e7490] dark:text-[#6AD9F9]">
             Media Voti
@@ -213,9 +207,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
       <button
         type="button"
         onClick={() => go('libretto')}
-        className={`${KPI_CARD_CLS} bg-[#FEC502]/[0.10] dark:bg-[#FEC502]/[0.08]`}
+        className={`${KPI_CARD_CLS} smemo-glass-tint-yellow`}
       >
-        <span className="absolute inset-x-0 top-0 h-1 bg-[#FEC502]" />
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#926900] dark:text-[#FEC502]">
           {profile.id === 'universita' ? `CFU · ${cfuPercent}%` : 'Completati'}
         </span>
@@ -241,9 +234,8 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
       <button
         type="button"
         onClick={() => go('flashcard')}
-        className={`${KPI_CARD_CLS} bg-[#E75792]/[0.06] dark:bg-[#23B5D7]/[0.06]`}
+        className={`${KPI_CARD_CLS} smemo-glass-tint-pink`}
       >
-        <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#FEC502] via-[#23B5D7] to-[#E75792]" />
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
             Ripasso

@@ -316,7 +316,7 @@ export const FlashcardModule: React.FC = () => {
 
             {/* Carta interattiva Quizzone Edition */}
             <div
-              className="smemo-notebook-paper smemo-pop-card relative mt-4 flex min-h-[320px] flex-col justify-between rounded-lg bg-[var(--smemo-surface-elevated)] p-6 pt-8 transition-all duration-300 sm:p-8 sm:pt-9"
+              className="smemo-notebook-paper smemo-glass-card relative mt-4 flex min-h-[320px] flex-col justify-between p-6 pt-8 transition-all duration-300 sm:p-8 sm:pt-9"
               style={reactionBorderStyle}
             >
               {/* Bollo ondulato numero scheda */}
@@ -399,7 +399,7 @@ export const FlashcardModule: React.FC = () => {
                         type="button"
                         onClick={() => handleRate(btn.grade)}
                         className={cn(
-                          'smemo-spring-card flex flex-col items-center rounded-md border px-3 py-3',
+                          'smemo-spring-card flex flex-col items-center rounded-2xl border px-3 py-3 backdrop-blur-sm',
                           btn.cls
                         )}
                       >
@@ -434,7 +434,7 @@ export const FlashcardModule: React.FC = () => {
           </div>
         ) : reviewedInSession > 0 ? (
           /* Card celebrazione fine sessione stile bonus Quizzone (cornice tratteggiata + 4 pallini angolo) */
-          <div className="smemo-pop-card relative overflow-hidden rounded-lg bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
+          <div className="smemo-glass-card relative overflow-hidden p-4 sm:p-6">
             <div className="relative flex flex-col items-center justify-center gap-5 rounded-md border-2 border-dashed border-[#E75792] p-8 text-center sm:p-10">
               {/* 4 corner dots */}
               <span className="pointer-events-none absolute -top-1.5 -left-1.5 h-3 w-3 rounded-full border border-[#111111] bg-[#FEC502]" aria-hidden="true" />
@@ -505,7 +505,7 @@ export const FlashcardModule: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="smemo-pop-card flex flex-col items-center justify-center gap-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-10 text-center">
+          <div className="smemo-glass-card flex flex-col items-center justify-center gap-4 p-10 text-center">
             <CheckCircle2 className="h-12 w-12 text-emerald-500" />
             <div>
               <h2 className="font-display text-xl uppercase text-[var(--smemo-text)]">
@@ -547,7 +547,7 @@ export const FlashcardModule: React.FC = () => {
           {/* Form Nuova Scheda */}
           <form
             onSubmit={handleAddCard}
-            className="smemo-pop-card space-y-3 rounded-lg bg-[var(--smemo-surface-elevated)] p-5"
+            className="smemo-glass-card space-y-3 p-5"
           >
             <h2 className="flex items-center gap-2 text-base font-extrabold uppercase">
               <Sparkles className="h-4 w-4 text-[#E75792]" />
@@ -588,7 +588,7 @@ export const FlashcardModule: React.FC = () => {
           {/* Lista Schede */}
           <div className="space-y-2.5 lg:col-span-2">
             {filteredCards.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-8 text-center text-sm text-[var(--smemo-text-muted)]">
+              <div className="smemo-glass-card border-dashed p-8 text-center text-sm text-[var(--smemo-text-muted)]">
                 Nessuna scheda in questo mazzo. Aggiungine una dal pannello a sinistra!
               </div>
             ) : (
@@ -597,7 +597,7 @@ export const FlashcardModule: React.FC = () => {
                 return (
                   <div
                     key={c.id}
-                    className="smemo-spring-card flex items-start justify-between gap-3 rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] p-4"
+                    className="smemo-glass-card smemo-spring-card flex items-start justify-between gap-3 p-4"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">

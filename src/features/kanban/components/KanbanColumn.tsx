@@ -31,8 +31,8 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-h-[340px] flex-col rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface)]/80 p-4 transition-colors lg:min-h-[420px]',
-        isOver && 'border-[#23B5D7] bg-[#FEC502]/10'
+        'smemo-glass-card flex min-h-[340px] flex-col p-4 transition-colors lg:min-h-[420px]',
+        isOver && 'border-[#23B5D7] ring-2 ring-[#FEC502]/50'
       )}
     >
       <div className="mb-4 flex items-center justify-between border-b border-[var(--smemo-border-subtle)] pb-3">

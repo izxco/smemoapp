@@ -65,7 +65,7 @@ export const AddExamModal: React.FC<AddExamModalProps> = ({ open, copy, onClose,
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="smemo-pop-card w-full max-w-md space-y-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-5 sm:p-6"
+        className="smemo-glass-card-strong w-full max-w-md space-y-4 p-5 sm:p-6"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">
@@ -191,7 +191,7 @@ export const RecordGradeModal: React.FC<RecordGradeModalProps> = ({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="smemo-pop-card w-full max-w-sm space-y-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+        className="smemo-glass-card-strong w-full max-w-sm space-y-4 p-6"
       >
         <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">
           Registra Voto

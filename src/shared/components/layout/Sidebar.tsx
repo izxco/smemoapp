@@ -21,7 +21,6 @@ import { SMEMO_THEMES, type SmemoThemeId } from '@/shared/data/brandCopy';
 import {
   BrandBurstTrio,
   SmemoWordmark,
-  TricolorBar,
 } from '@/shared/components/brand/BrandAssets';
 import {
   ModuleStickerIcon,
@@ -99,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Sidebar Desktop (invariata e pulita) */}
       <div className="hidden h-full lg:block">
-        <aside className="flex h-full w-64 flex-col border-r border-[var(--smemo-border)] bg-[var(--smemo-sidebar-bg)] text-[var(--smemo-sidebar-text)] pt-safe pb-safe transition-colors duration-150">
+        <aside className="flex h-full w-64 flex-col border-r border-[var(--smemo-border-subtle)] bg-[var(--smemo-sidebar-bg)] text-[var(--smemo-sidebar-text)] pt-safe pb-safe backdrop-blur-xl transition-colors duration-150">
           <div className="flex items-center justify-between px-6 pt-5 pb-4">
             <button
               type="button"
@@ -119,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={onOpenSearch}
               className={cn(
-                'flex w-full items-center justify-between rounded-md border px-3 py-2 text-xs font-medium transition-colors',
+                'flex w-full items-center justify-between rounded-full border px-3.5 py-2 text-xs font-medium transition-colors',
                 isDarkSidebar
                   ? 'border-white/15 bg-white/8 text-white/90 hover:bg-white/14'
                   : 'border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] hover:border-[var(--smemo-border-strong)] hover:text-[var(--smemo-text)]'
@@ -156,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelectSection(item.id);
                   }}
                   className={cn(
-                    'smemo-spring-press group flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    'smemo-spring-press group flex w-full items-center justify-between rounded-full px-3 py-2 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-[var(--smemo-sidebar-active-bg)] font-semibold text-[var(--smemo-sidebar-active-text)]'
                       : isDarkSidebar
@@ -270,10 +269,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-label="Menu completo SMEMO"
           className="smemo-grid-bg fixed inset-0 z-[90] flex flex-col overflow-hidden text-[var(--smemo-text)] lg:hidden"
         >
-          <TricolorBar className="h-[3px]" />
-
           {/* Intestazione full-screen */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-surface-elevated)]/95 px-4 pt-safe backdrop-blur-md">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-glass-bg)] px-4 pt-safe backdrop-blur-xl">
             <SmemoWordmark variant={isDarkPage ? 'white' : 'black'} size="sm" />
             <button
               type="button"
@@ -295,10 +292,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenSearch();
               }}
               className={cn(
-                'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm',
-                isDarkPage
-                  ? 'border-white/15 bg-[#16181f] text-zinc-400'
-                  : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text-muted)]'
+                'smemo-glass-card flex w-full items-center gap-3 px-4 py-3 text-left text-sm !rounded-full',
+                isDarkPage ? 'text-zinc-300' : 'text-[var(--smemo-text-muted)]'
               )}
             >
               <Search className="h-4 w-4 shrink-0" />
@@ -314,8 +309,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {navItems.map((item, idx) => {
                   const isActive = activeSection === item.id;
                   const badge = getBadge(item.id);
-                  const stripeColors = ['#FEC502', '#23B5D7', '#E75792'];
-                  const stripe = stripeColors[idx % stripeColors.length];
                   return (
                     <button
                       key={item.id}
@@ -327,21 +320,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }}
                       style={{ animationDelay: `${idx * 30}ms` }}
                       className={cn(
-                        'smemo-pop-in smemo-spring-card relative flex flex-col items-start overflow-hidden rounded-lg border p-3.5 text-left',
+                        'smemo-pop-in smemo-spring-card relative flex flex-col items-start overflow-hidden p-4 text-left',
                         isActive
-                          ? 'border-[#111111] bg-[#FEC502] text-[#111111]'
-                          : isDarkPage
-                            ? 'border-white/14 bg-[#16181f] text-[#fafafa]'
-                            : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
+                          ? 'rounded-[22px] border border-[#111111]/15 bg-[#FEC502] text-[#111111] shadow-[0_8px_22px_rgba(254,197,2,0.28)]'
+                          : 'smemo-glass-card text-[var(--smemo-text)]'
                       )}
                     >
-                      {!isActive && (
-                        <span
-                          className="absolute inset-x-0 top-0 h-1"
-                          style={{ backgroundColor: stripe }}
-                        />
-                      )}
-                      <div className="flex w-full items-center justify-between pt-0.5">
+                      <div className="flex w-full items-center justify-between">
                         <ModuleStickerIcon section={item.id} className="h-12 w-12" />
                         {badge && (
                           <ScallopedBadge
@@ -352,8 +337,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           />
                         )}
                       </div>
-                      <div className="font-display mt-3 w-full truncate text-[15px] uppercase leading-tight">
-                        {item.label}
+                      <div className="font-display mt-3 w-full truncate text-[14px] uppercase leading-tight">
+                        {item.shortLabel}
                       </div>
                       <p
                         className={cn(
@@ -390,14 +375,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       type="button"
                       onClick={() => onChangeTheme(t.id)}
                       className={cn(
-                        'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition',
-                        isDarkPage
-                          ? selected
-                            ? 'border-[#FEC502] bg-[#16181f] text-[#fafafa] ring-1 ring-[#FEC502]'
-                            : 'border-white/14 bg-[#121318] text-zinc-300'
-                          : selected
-                            ? 'border-[#111111] bg-white text-[#111111] ring-1 ring-[#111111]'
-                            : 'border-[var(--smemo-border)] bg-white/85 text-[var(--smemo-text)]'
+                        'smemo-glass-card flex items-center gap-2.5 !rounded-2xl px-3 py-2.5 text-left transition',
+                        selected
+                          ? isDarkPage
+                            ? 'text-[#fafafa] ring-2 ring-[#FEC502]'
+                            : 'text-[#111111] ring-2 ring-[#111111]'
+                          : 'text-[var(--smemo-text)] opacity-85 hover:opacity-100'
                       )}
                     >
                       <span
@@ -425,10 +408,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenCustomize();
                 }}
                 className={cn(
-                  'flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold',
-                  isDarkPage
-                    ? 'border-white/14 bg-[#16181f] text-[#fafafa]'
-                    : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
+                  'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
                 )}
               >
                 <SlidersHorizontal className="h-4 w-4" />
@@ -441,10 +421,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onOpenSettings();
                 }}
                 className={cn(
-                  'flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold',
-                  isDarkPage
-                    ? 'border-white/14 bg-[#16181f] text-[#fafafa]'
-                    : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)]'
+                  'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
                 )}
               >
                 <Settings className="h-4 w-4" />

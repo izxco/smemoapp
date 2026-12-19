@@ -154,7 +154,7 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
 
       {/* Canvas Excalidraw */}
       {activeBoard ? (
-        <div className="excalidraw-wrapper flex flex-col overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] shadow-sm">
+        <div className="excalidraw-wrapper smemo-glass-card flex flex-col overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-[var(--smemo-border)] px-4 py-2.5">
             <input
               value={activeBoard.title}
@@ -182,7 +182,7 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
           </div>
         </div>
       ) : (
-        <div className="flex h-80 flex-col items-center justify-center gap-3 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)]">
+        <div className="smemo-glass-card flex h-80 flex-col items-center justify-center gap-3">
           <p className="text-sm text-[var(--smemo-text-muted)]">Nessuna lavagna presente.</p>
           <button
             type="button"

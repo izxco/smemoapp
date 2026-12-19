@@ -3,10 +3,7 @@ import { motion } from 'motion/react';
 import { Plus, SlidersHorizontal } from 'lucide-react';
 import { formatItalianDate } from '@/shared/lib/utils';
 import type { ProfilePreset } from '@/shared/data/profiles';
-import {
-  SmemoWordmark,
-  TricolorBar,
-} from '@/shared/components/brand/BrandAssets';
+import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 
 interface DashboardHeroProps {
   studentName: string;
@@ -25,7 +22,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
     <motion.section
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)]"
+      className="smemo-glass-card relative overflow-hidden"
     >
       <div className="flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
         <div className="max-w-2xl space-y-3">
@@ -58,7 +55,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             <button
               type="button"
               onClick={onOpenCustomize}
-              className="smemo-spring-press inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+              className="smemo-spring-press inline-flex items-center gap-1.5 rounded-full border border-[var(--smemo-border)] bg-[var(--smemo-glass-bg-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--smemo-text)] backdrop-blur-md transition hover:border-[var(--smemo-ink)]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Personalizza
@@ -92,7 +89,6 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
           </span>
         </div>
       </div>
-      <TricolorBar className="h-[3px]" />
     </motion.section>
   );
 };

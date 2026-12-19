@@ -22,6 +22,7 @@ import { ModulesCarousel, type FeatureCardItem } from './components/ModulesCarou
 import { KpiStatsGrid, type DashboardStats } from './components/KpiStatsGrid';
 import { PostItBoard } from './components/PostItBoard';
 import { RecentNotesCard, UpcomingAgendaCard } from './components/RecentActivityWidgets';
+import { BrandedContentStrip } from '@/shared/components/common/BrandedContentStrip';
 
 interface DashboardOggiProps {
   studentName: string;
@@ -307,6 +308,12 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
           />
         </div>
       </div>
+
+      <BrandedContentStrip
+        placement="dashboard"
+        title="Collezioni & Partner in evidenza"
+        compact
+      />
     </div>
   );
 };

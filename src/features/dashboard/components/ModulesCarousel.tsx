@@ -57,7 +57,7 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
               playSmemoSound('pop');
               scrollCarousel(-1);
             }}
-            className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+            className="smemo-spring-press flex h-9 w-9 items-center justify-center rounded-full border border-[var(--smemo-glass-border)] bg-[var(--smemo-glass-bg)] text-[var(--smemo-text)] backdrop-blur-md transition hover:border-[var(--smemo-ink)]/30"
             aria-label="Scorri a sinistra"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -68,7 +68,7 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
               playSmemoSound('pop');
               scrollCarousel(1);
             }}
-            className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
+            className="smemo-spring-press flex h-9 w-9 items-center justify-center rounded-full border border-[var(--smemo-glass-border)] bg-[var(--smemo-glass-bg)] text-[var(--smemo-text)] backdrop-blur-md transition hover:border-[var(--smemo-ink)]/30"
             aria-label="Scorri a destra"
           >
             <ChevronRight className="h-4 w-4" />
@@ -92,26 +92,14 @@ export const ModulesCarousel: React.FC<ModulesCarouselProps> = ({ cards }) => {
                 card.onOpen();
               }}
               className={cn(
-                'smemo-spring-card group relative flex w-[252px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-lg border p-4 text-left sm:w-[276px] sm:p-5',
+                'smemo-spring-card group relative flex w-[252px] shrink-0 snap-start flex-col justify-between overflow-hidden p-4 text-left sm:w-[276px] sm:p-5',
                 isIntro
-                  ? 'border-[#111111] bg-[#111111] text-white dark:border-[#FEC502]/60'
-                  : 'border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] hover:border-[var(--smemo-ink)] dark:hover:border-[#FEC502]'
+                  ? 'smemo-glass-dark text-white'
+                  : 'smemo-glass-card text-[var(--smemo-text)] hover:border-[var(--smemo-ink)]/25 dark:hover:border-[#FEC502]/50'
               )}
             >
-              {!isIntro && (
-                <span
-                  className={cn(
-                    'absolute inset-x-0 top-0 h-1',
-                    card.burst === 'yellow'
-                      ? 'bg-[#FEC502]'
-                      : card.burst === 'blue'
-                        ? 'bg-[#23B5D7]'
-                        : 'bg-[#E75792]'
-                  )}
-                />
-              )}
               <div>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
+                <div className="flex items-center justify-between gap-2">
                   {card.sectionKey ? (
                     <ModuleStickerIcon
                       section={card.sectionKey}

@@ -27,6 +27,7 @@ import { cn } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { PageScannerModal } from '@/features/scanner/PageScannerModal';
 import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
+import { BrandedContentStrip } from '@/shared/components/common/BrandedContentStrip';
 import {
   ScallopedBadge,
   SelectionBoxFrame,
@@ -295,10 +296,10 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                 type="button"
                 onClick={() => handleSelectEdition(ed.year)}
                 className={cn(
-                  'smemo-spring-card group relative flex w-[170px] shrink-0 flex-col rounded-lg border-2 p-2.5 text-left sm:w-[190px]',
+                  'smemo-glass-card smemo-spring-card group relative flex w-[170px] shrink-0 flex-col p-3 text-left sm:w-[190px]',
                   isSelected
-                    ? 'border-[#111111] bg-[var(--smemo-surface-elevated)] ring-2 ring-[#FEC502] dark:border-[#FEC502]'
-                    : 'border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] hover:border-[var(--smemo-ink)]'
+                    ? 'ring-2 ring-[#FEC502]'
+                    : 'hover:border-[var(--smemo-ink)]/25'
                 )}
               >
                 {/* Copertina 3D in miniatura con costina */}
@@ -378,13 +379,8 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
       </section>
 
       {/* Dettaglio / Sfoglia Edizione Selezionata */}
-      <section className="smemo-notebook-paper smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-5 sm:p-6">
-        <span
-          className="absolute inset-x-0 top-0 h-1"
-          style={{ backgroundColor: styleMeta.accentHex }}
-        />
-
-        <div className="grid gap-6 pt-1 lg:grid-cols-3">
+      <section className="smemo-notebook-paper smemo-glass-card relative overflow-hidden p-5 sm:p-6">
+        <div className="grid gap-6 lg:grid-cols-3">
           {/* Colonna sinistra: copertina + azioni */}
           <div className="space-y-4">
             <SelectionBoxFrame
@@ -476,25 +472,25 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
           <div className="min-w-0 space-y-5 lg:col-span-2">
             {/* 4 mini KPI anno */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="group rounded-lg border border-[var(--smemo-border)] bg-[#E75792]/[0.08] p-3 text-center">
+              <div className="smemo-glass-card smemo-glass-tint-pink group p-3 text-center">
                 <ScallopedBadge variant="pink" size="sm" value={String(selectedContent.journal.length)} />
                 <div className="mt-1.5 text-[11px] font-bold uppercase text-[var(--smemo-text-muted)]">
                   Pagine Diario
                 </div>
               </div>
-              <div className="group rounded-lg border border-[var(--smemo-border)] bg-[#23B5D7]/[0.08] p-3 text-center">
+              <div className="smemo-glass-card smemo-glass-tint-cyan group p-3 text-center">
                 <ScallopedBadge variant="cyan" size="sm" value={String(selectedContent.notes.length)} />
                 <div className="mt-1.5 text-[11px] font-bold uppercase text-[var(--smemo-text-muted)]">
                   Note
                 </div>
               </div>
-              <div className="group rounded-lg border border-[var(--smemo-border)] bg-[#FEC502]/[0.12] p-3 text-center">
+              <div className="smemo-glass-card smemo-glass-tint-yellow group p-3 text-center">
                 <ScallopedBadge variant="yellow" size="sm" value={String(selectedContent.events.length)} />
                 <div className="mt-1.5 text-[11px] font-bold uppercase text-[var(--smemo-text-muted)]">
                   Impegni
                 </div>
               </div>
-              <div className="group rounded-lg border border-[var(--smemo-border)] bg-black/[0.04] p-3 text-center dark:bg-white/[0.05]">
+              <div className="smemo-glass-card smemo-glass-tint-ink group p-3 text-center">
                 <ScallopedBadge variant="ink" size="sm" value={String(selectedContent.paperRefs.length)} />
                 <div className="mt-1.5 text-[11px] font-bold uppercase text-[var(--smemo-text-muted)]">
                   Rimandi Carta
@@ -558,7 +554,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                 ))}
               </div>
 
-              <div className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3">
+              <div className="rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/40 p-3 backdrop-blur-sm dark:bg-white/[0.04]">
                 {contentTab === 'scans' &&
                   (selectedContent.scannedPages.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 py-5 text-center">
@@ -584,7 +580,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                             playSmemoSound('pop');
                             setLightboxScan(scan);
                           }}
-                          className="smemo-spring-card group overflow-hidden rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] text-left"
+                          className="smemo-spring-card group overflow-hidden rounded-2xl border border-[var(--smemo-glass-border)] bg-white/60 text-left backdrop-blur-sm dark:bg-white/[0.06]"
                         >
                           <div className="aspect-[3/4] w-full overflow-hidden bg-white">
                             <img
@@ -618,7 +614,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                           key={j.date}
                           type="button"
                           onClick={() => onNavigate('oggi')}
-                          className="smemo-spring-card flex w-full items-start justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-2.5 text-left"
+                          className="smemo-spring-card flex w-full items-start justify-between gap-2 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/55 p-3 text-left backdrop-blur-sm dark:bg-white/[0.05]"
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-extrabold text-[#E75792]">
@@ -647,7 +643,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                           key={n.id}
                           type="button"
                           onClick={() => onNavigate('appunti', n.id)}
-                          className="smemo-spring-card flex items-start gap-2.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-2.5 text-left"
+                          className="smemo-spring-card flex items-start gap-2.5 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/55 p-3 text-left backdrop-blur-sm dark:bg-white/[0.05]"
                         >
                           <span className="text-lg">{n.emoji}</span>
                           <div className="min-w-0 flex-1">
@@ -671,7 +667,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                           key={ev.id}
                           type="button"
                           onClick={() => onNavigate('calendario')}
-                          className="smemo-spring-card flex w-full items-center justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-2.5 text-left"
+                          className="smemo-spring-card flex w-full items-center justify-between gap-2 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/55 p-3 text-left backdrop-blur-sm dark:bg-white/[0.05]"
                         >
                           <div className="min-w-0">
                             <div className="truncate text-xs font-extrabold">{ev.title}</div>
@@ -702,7 +698,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
                           key={ref.id}
                           type="button"
                           onClick={() => onNavigate(ref.kind === 'event' ? 'calendario' : 'oggi')}
-                          className="smemo-spring-card flex w-full items-center justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-2.5 text-left"
+                          className="smemo-spring-card flex w-full items-center justify-between gap-2 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/55 p-3 text-left backdrop-blur-sm dark:bg-white/[0.05]"
                         >
                           <div className="min-w-0">
                             <div className="truncate text-xs font-extrabold">{ref.title}</div>
@@ -724,6 +720,12 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
         </div>
       </section>
 
+      <BrandedContentStrip
+        placement="archive"
+        title="Scopri le nuove edizioni & collezioni"
+        compact
+      />
+
       {/* Modale Aggiungi Nuova Edizione */}
       {showAddModal && (
         <div
@@ -733,7 +735,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
           <form
             onSubmit={handleCreateEdition}
             onClick={(e) => e.stopPropagation()}
-            className="smemo-pop-card w-full max-w-md space-y-4 rounded-lg bg-[var(--smemo-surface-elevated)] p-6"
+            className="smemo-glass-card-strong w-full max-w-md space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">

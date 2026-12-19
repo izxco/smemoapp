@@ -100,8 +100,8 @@ export const SmemoVignetteFooter: React.FC<SmemoVignetteFooterProps> = ({
         aria-label="Vignetta del giorno SMEMO"
         className={`mx-auto mt-10 w-full ${maxWidthClass} border-t border-dashed border-[var(--smemo-border-strong)] pt-6 pb-8`}
       >
-        <SelectionBoxFrame hoverOnly badgeText="Vignetta" className="rounded-sm">
-          <div className="flex items-center justify-between gap-4 rounded-sm border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)]/90 px-4 py-3">
+        <SelectionBoxFrame hoverOnly badgeText="Vignetta" className="rounded-[22px]">
+          <div className="smemo-glass-card flex items-center justify-between gap-4 px-4 py-3.5">
             {/* Miniatura cliccabile */}
             <button
               type="button"
@@ -158,7 +158,7 @@ export const SmemoVignetteFooter: React.FC<SmemoVignetteFooterProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="smemo-paper-card w-full max-w-md overflow-hidden bg-[var(--smemo-surface-elevated)] p-6 text-center"
+            className="smemo-glass-card-strong w-full max-w-md overflow-hidden p-6 text-center"
           >
             <div className="mb-4 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">

@@ -54,15 +54,11 @@ export const TimerModule: React.FC = () => {
             return (
               <div
                 key={tip.title}
-                className="smemo-spring-card relative overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-4"
+                className="smemo-glass-card smemo-spring-card relative overflow-hidden p-4 sm:p-5"
               >
-                <span
-                  className="absolute inset-x-0 top-0 h-1"
-                  style={{ backgroundColor: tip.color }}
-                />
-                <div className="flex items-start gap-3 pt-0.5">
+                <div className="flex items-start gap-3">
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#111111]/15 text-[#111111]"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/12 text-[#111111]"
                     style={{ backgroundColor: tip.color }}
                   >
                     <Icon className="h-4 w-4" />

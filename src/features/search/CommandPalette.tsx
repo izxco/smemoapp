@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
-import { SmemoBulbIcon, TricolorBar } from '@/shared/components/brand/BrandAssets';
+import { SmemoBulbIcon } from '@/shared/components/brand/BrandAssets';
 
 interface SearchDoc {
   id: string;
@@ -204,11 +204,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="smemo-paper-card w-full max-w-xl overflow-hidden bg-[var(--smemo-surface-elevated)] shadow-xl"
+        className="smemo-glass-card-strong w-full max-w-xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <TricolorBar className="h-[3px]" />
-
         <Command shouldFilter={false} className="w-full">
           <div className="flex items-center gap-3 border-b border-[var(--smemo-border)] px-4 py-3">
             <Search className="h-4 w-4 shrink-0 text-[var(--smemo-text-muted)]" />
@@ -216,7 +214,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               autoFocus
               value={query}
               onValueChange={setQuery}
-              placeholder="Cerca in note, bacheca, lavagne, calendario e schede..."
+              placeholder="Cerca note, bacheca, agenda..."
               className="w-full bg-transparent text-sm text-[var(--smemo-text)] outline-none placeholder:text-[var(--smemo-text-muted)]"
             />
             <kbd className="rounded border border-[var(--smemo-border)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--smemo-text-muted)]">

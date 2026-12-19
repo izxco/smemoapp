@@ -230,7 +230,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
         <div
           role="tablist"
           aria-label="Sotto-sezioni Smemo Note"
-          className="inline-flex items-center gap-1 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-1"
+          className="smemo-glass-card inline-flex items-center gap-1 !rounded-full p-1"
         >
           <button
             type="button"
@@ -280,7 +280,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       {/* Colonna lista pagine (su mobile è la vista di default quando si apre Note) */}
       <div
         className={cn(
-          'w-full shrink-0 flex-col rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] lg:flex lg:w-72',
+          'smemo-glass-card w-full shrink-0 flex-col lg:flex lg:w-72',
           mobileView === 'list' ? 'flex min-h-[calc(100dvh-190px)] lg:min-h-0' : 'hidden'
         )}
       >
@@ -371,7 +371,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       {/* Area Editor */}
       <div
         className={cn(
-          'min-h-[420px] flex-1 flex-col overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] lg:flex',
+          'smemo-glass-card min-h-[420px] flex-1 flex-col overflow-hidden lg:flex',
           mobileView === 'editor' ? 'flex' : 'hidden'
         )}
       >

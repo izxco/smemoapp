@@ -23,7 +23,6 @@ import { toLocalIsoDate } from '@/features/dashboard/journalDate';
 import {
   SelectionBoxFrame,
 } from '@/shared/components/brand/SmemoStickers';
-import { TricolorBar } from '@/shared/components/brand/BrandAssets';
 import {
   clampNormalized,
   getDefaultQuadCorners,
@@ -252,10 +251,8 @@ export const PageScannerModal: React.FC<PageScannerModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="smemo-paper-card flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] shadow-2xl"
+        className="smemo-glass-card-strong flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden text-[var(--smemo-text)] shadow-2xl"
       >
-        <TricolorBar className="h-[3px]" />
-
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--smemo-border)] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">

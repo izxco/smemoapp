@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
-  Search,
   SlidersHorizontal,
   Volume2,
   VolumeX,
@@ -14,10 +13,7 @@ import {
   type ProfilePresetId,
 } from '@/shared/data/profiles';
 import { cn } from '@/shared/lib/utils';
-import {
-  SmemoWordmark,
-  TricolorBar,
-} from '@/shared/components/brand/BrandAssets';
+import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 
 interface TopHeaderProps {
   activeSection: SectionId;
@@ -42,7 +38,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onSelectHome,
   onQuickSwitchProfile,
   onOpenCustomize,
-  onOpenSearch,
+  onOpenSearch: _onOpenSearch,
 }) => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -68,7 +64,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   }, [profileMenuOpen]);
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-surface-elevated)]/90 px-4 pt-safe backdrop-blur-md sm:px-6">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-glass-bg)] px-4 pt-safe backdrop-blur-xl sm:px-6">
       {/* Sinistra: Mobile Logo SMEMO pulito + contesto sezione | Desktop sezione attiva */}
       <div className="flex min-w-0 items-center gap-2.5">
         <button
@@ -91,7 +87,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         {currentNav && (
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
-            <span className="rounded-md border border-[#111111]/80 bg-[#FEC502] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-[#111111]">
+            <span className="rounded-full bg-[#FEC502] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#111111] shadow-[0_2px_10px_rgba(254,197,2,0.28)]">
               {currentNav.label}
             </span>
             <span className="truncate text-xs text-[var(--smemo-text-muted)]">
@@ -103,15 +99,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
       {/* Destra: Azioni essenziali con target touch 36px/40px puliti */}
       <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="smemo-spring-press flex h-9 w-9 items-center justify-center rounded-full text-[var(--smemo-text)] transition hover:bg-black/5 dark:hover:bg-white/10 lg:hidden"
-          aria-label="Cerca nel diario"
-        >
-          <Search className="h-[18px] w-[18px]" />
-        </button>
-
         <button
           type="button"
           onClick={onToggleSound}
@@ -156,8 +143,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </button>
 
           {profileMenuOpen && (
-            <div className="smemo-paper-card absolute right-0 mt-2 w-[264px] max-w-[calc(100vw-2rem)] overflow-hidden bg-[var(--smemo-surface-elevated)] shadow-lg">
-              <TricolorBar className="h-[3px]" />
+            <div className="smemo-glass-card-strong absolute right-0 mt-2 w-[264px] max-w-[calc(100vw-2rem)] overflow-hidden shadow-xl">
               <div className="p-2">
                 <div className="mb-1.5 px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
                   Profilo interfaccia

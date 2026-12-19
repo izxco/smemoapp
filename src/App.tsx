@@ -416,6 +416,10 @@ export function App() {
               handleNavigate('calendario');
             }}
             onOpenMenu={() => setMobileMenuOpen((o) => !o)}
+            onOpenSearch={() => {
+              setMobileMenuOpen(false);
+              setSearchOpen(true);
+            }}
             menuOpen={mobileMenuOpen}
             badgeCount={activeExamsCount + dueFlashcardsCount}
             hidden={keyboardOpen}

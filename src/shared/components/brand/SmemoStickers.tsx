@@ -539,7 +539,7 @@ export const XpGemBadge: React.FC<XpGemBadgeProps> = ({
             fontSize="8.5"
             fontWeight="900"
             fill="#111111"
-            fontFamily="Oswald, sans-serif"
+            fontFamily="Space Grotesk, sans-serif"
           >
             XP
           </text>

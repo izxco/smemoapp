@@ -172,11 +172,8 @@ export const DailyJournalCard: React.FC = () => {
   return (
     <section
       aria-label="Pagina giornaliera di journaling SMEMO"
-      className="smemo-notebook-paper smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6"
+      className="smemo-notebook-paper smemo-glass-card relative overflow-hidden p-4 sm:p-6"
     >
-      {/* Banda superiore tricolore / identità diario */}
-      <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#E75792] via-[#FEC502] to-[#23B5D7]" />
-
       {/* Linea di margine rosa da quaderno */}
       <div
         className="pointer-events-none absolute inset-y-0 left-6 hidden w-px bg-[var(--smemo-margin-line)] sm:block"
@@ -192,7 +189,7 @@ export const DailyJournalCard: React.FC = () => {
         className="pointer-events-none absolute right-3 bottom-3 h-14 w-14 object-contain opacity-[0.045] select-none dark:opacity-[0.07] dark:brightness-0 dark:invert"
       />
 
-      <div className="relative z-10 space-y-4 pt-0.5 sm:pl-4">
+      <div className="relative z-10 space-y-4 sm:pl-4">
         {/* Intestazione + navigazione data */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -248,7 +245,7 @@ export const DailyJournalCard: React.FC = () => {
         </div>
 
         {/* Barra selettore data giorno per giorno */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/45 p-2.5 backdrop-blur-sm dark:bg-white/[0.04]">
           <div className="flex items-center gap-1.5">
             <button
               type="button"

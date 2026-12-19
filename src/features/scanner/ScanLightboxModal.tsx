@@ -2,7 +2,6 @@ import React from 'react';
 import { BookMarked, Download, Trash2, X } from 'lucide-react';
 import type { ScannedPage } from '@/core/db/types';
 import { downloadDataUrl, formatBytesCompact } from '@/core/platform/documentScanner';
-import { TricolorBar } from '@/shared/components/brand/BrandAssets';
 
 interface ScanLightboxModalProps {
   scan: ScannedPage | null;
@@ -27,9 +26,8 @@ export const ScanLightboxModal: React.FC<ScanLightboxModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="smemo-paper-card flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] text-[var(--smemo-text)] shadow-2xl"
+        className="smemo-glass-card-strong flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden text-[var(--smemo-text)] shadow-2xl"
       >
-        <TricolorBar className="h-[3px]" />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--smemo-border)] px-4 py-3">
           <div className="min-w-0">

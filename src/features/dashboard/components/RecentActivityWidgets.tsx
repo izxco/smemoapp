@@ -11,9 +11,8 @@ interface RecentNotesCardProps {
 }
 
 export const RecentNotesCard: React.FC<RecentNotesCardProps> = ({ notes, onNavigate }) => (
-  <div className="smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
-    <span className="absolute inset-x-0 top-0 h-1 bg-[#23B5D7]" />
-    <div className="mb-4 flex items-center justify-between pt-0.5">
+  <div className="smemo-glass-card relative overflow-hidden p-4 sm:p-6">
+    <div className="mb-4 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
         <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#111111]/20 bg-[#23B5D7] text-[#111111]">
           <FileText className="h-4 w-4" />
@@ -45,7 +44,7 @@ export const RecentNotesCard: React.FC<RecentNotesCardProps> = ({ notes, onNavig
               playSmemoSound('pop');
               onNavigate('appunti', n.id);
             }}
-            className="smemo-spring-card flex items-start gap-3 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3 text-left hover:border-[var(--smemo-ink)] dark:hover:border-[#23B5D7]"
+            className="smemo-spring-card flex items-start gap-3 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/50 p-3 text-left backdrop-blur-sm hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04] dark:hover:border-[#23B5D7]/45"
           >
             <span className="text-2xl">{n.emoji}</span>
             <div className="min-w-0 flex-1">
@@ -73,9 +72,8 @@ export const UpcomingAgendaCard: React.FC<UpcomingAgendaCardProps> = ({
   activeExamsCount,
   onNavigate,
 }) => (
-  <div className="smemo-paper-card relative overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
-    <span className="absolute inset-x-0 top-0 h-1 bg-[#E75792]" />
-    <div className="mb-4 flex items-center justify-between pt-0.5">
+  <div className="smemo-glass-card relative overflow-hidden p-4 sm:p-6">
+    <div className="mb-4 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
         <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#111111]/20 bg-[#E75792] text-white">
           <CalendarClock className="h-4 w-4" />
@@ -114,7 +112,7 @@ export const UpcomingAgendaCard: React.FC<UpcomingAgendaCardProps> = ({
                 playSmemoSound('pop');
                 onNavigate('calendario');
               }}
-              className="smemo-spring-card flex cursor-pointer items-start gap-2.5 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-2.5 hover:border-[var(--smemo-ink)]"
+              className="smemo-spring-card flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/50 p-3 backdrop-blur-sm hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04]"
             >
               <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', dotColor)} />
               <div className="min-w-0 flex-1">
@@ -141,7 +139,7 @@ export const UpcomingAgendaCard: React.FC<UpcomingAgendaCardProps> = ({
         playSmemoSound('pop');
         onNavigate('kanban');
       }}
-      className="smemo-spring-press mt-4 flex w-full items-center justify-center gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)] hover:bg-[#FEC502] hover:text-[#111111]"
+      className="smemo-spring-press mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[var(--smemo-border)] bg-white/55 py-2.5 text-xs font-semibold text-[var(--smemo-text)] backdrop-blur-sm transition hover:border-[var(--smemo-ink)]/25 hover:bg-[#FEC502] hover:text-[#111111] dark:bg-white/[0.05]"
     >
       <Kanban className="h-4 w-4 text-[#FEC502]" />
       {activeExamsCount} elementi in bacheca

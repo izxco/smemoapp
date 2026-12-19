@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Globe,
   LayoutGrid,
-  Newspaper,
   NotebookPen,
   RefreshCw,
   ShoppingBag,
@@ -18,6 +17,7 @@ import {
 import { openExternalUrl } from '@/core/platform/externalBrowser';
 import { useIsDesktopViewport } from '@/core/platform/useMobileViewport';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { BrandedContentStrip } from '@/shared/components/common/BrandedContentStrip';
 
 const SMEMORANDA_HOME_URL = 'https://smemoranda.it/';
 
@@ -95,27 +95,6 @@ const SHOP_CATEGORIES: ShopCategory[] = [
   },
 ];
 
-const SPECIAL_LINKS = [
-  {
-    id: 'next-2027',
-    label: 'Smemo Next 2027',
-    url: 'https://smemoranda.it/smemo-next-2027/',
-    icon: Sparkles,
-  },
-  {
-    id: 'octopus-2027',
-    label: 'Smemo Octopus 2027',
-    url: 'https://smemoranda.it/smemo-octopus-2027/',
-    icon: Sparkles,
-  },
-  {
-    id: 'blog',
-    label: 'Blog & Novità',
-    url: 'https://smemoranda.it/blog/',
-    icon: Newspaper,
-  },
-];
-
 type ShopViewMode = 'vetrina' | 'web';
 
 export const ShopModule: React.FC = () => {
@@ -163,12 +142,14 @@ export const ShopModule: React.FC = () => {
 
   return (
     <div
-      className={`flex h-full w-full flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] lg:mx-auto lg:h-[calc(100dvh-108px)] lg:max-w-7xl lg:rounded-lg lg:border lg:border-[var(--smemo-border)] ${
-        viewMode === 'web' ? 'pb-[calc(var(--safe-bottom)+76px)] lg:pb-0' : ''
+      className={`flex h-full w-full flex-col overflow-hidden lg:mx-auto lg:h-[calc(100dvh-108px)] lg:max-w-7xl lg:rounded-[24px] lg:border lg:border-[var(--smemo-glass-border)] lg:shadow-[var(--smemo-glass-shadow)] ${
+        viewMode === 'web'
+          ? 'bg-[var(--smemo-surface-elevated)] pb-[calc(var(--safe-bottom)+76px)] lg:pb-0'
+          : 'bg-transparent'
       }`}
     >
       {/* Toolbar compatta su singola riga */}
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-3 sm:h-12 sm:px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-glass-bg)] px-3 backdrop-blur-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#FEC502] text-[#111111]">
             <ShoppingBag className="h-3.5 w-3.5" />
@@ -250,13 +231,7 @@ export const ShopModule: React.FC = () => {
         <div className="smemo-grid-bg min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(var(--safe-bottom)+96px)] sm:px-6 sm:pt-6 lg:pb-8">
           <div className="mx-auto max-w-4xl space-y-6">
             {/* Hero Collezione Ufficiale */}
-            <section className="overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)]">
-              <div className="flex h-[3px] w-full">
-                <span className="flex-1 bg-[#FEC502]" />
-                <span className="flex-1 bg-[#23B5D7]" />
-                <span className="flex-1 bg-[#E75792]" />
-              </div>
-
+            <section className="smemo-glass-card overflow-hidden">
               <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
                 <div className="flex items-center gap-4 sm:contents">
                   <div className="relative w-20 shrink-0 overflow-hidden rounded-md border border-[var(--smemo-border-strong)] bg-[#111111] shadow-sm sm:w-28">
@@ -314,15 +289,11 @@ export const ShopModule: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => playSmemoSound('pop')}
-                      className="smemo-spring-card group relative flex flex-col justify-between gap-3 overflow-hidden rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-3.5 hover:border-[var(--smemo-ink)] dark:hover:border-[#FEC502] sm:p-4"
+                      className="smemo-glass-card smemo-spring-card group relative flex flex-col justify-between gap-3 overflow-hidden p-4 hover:border-[var(--smemo-ink)]/25 dark:hover:border-[#FEC502]/50 sm:p-5"
                     >
-                      <span
-                        className="absolute inset-x-0 top-0 h-1"
-                        style={{ backgroundColor: cat.accent }}
-                      />
-                      <div className="flex items-start justify-between gap-2 pt-0.5">
+                      <div className="flex items-start justify-between gap-2">
                         <span
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#111111]/20"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/12"
                           style={{ backgroundColor: cat.accent, color: cat.accentText }}
                         >
                           <Icon className="h-5 w-5" />
@@ -344,32 +315,8 @@ export const ShopModule: React.FC = () => {
               </div>
             </section>
 
-            {/* Edizioni Speciali & Blog */}
-            <section className="space-y-3">
-              <h3 className="font-display text-base uppercase tracking-wide text-[var(--smemo-text)]">
-                In evidenza
-              </h3>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {SPECIAL_LINKS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <a
-                      key={item.id}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-3.5 py-2.5 text-xs font-semibold text-[var(--smemo-text)] transition hover:border-[var(--smemo-ink)]"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#E75792]" />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--smemo-text-muted)] group-hover:text-[var(--smemo-text)]" />
-                    </a>
-                  );
-                })}
-              </div>
-            </section>
+            {/* Slot Branded Content / Collezioni in evidenza */}
+            <BrandedContentStrip placement="shop" title="In evidenza · Linee & Collab" />
 
             {/* Nota editoriale + accesso rapido all'anteprima integrata */}
             <footer className="flex flex-col items-start justify-between gap-2 border-t border-[var(--smemo-border-subtle)] pt-4 sm:flex-row sm:items-center">

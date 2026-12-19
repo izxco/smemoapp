@@ -61,7 +61,7 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
   };
 
   return (
-    <div className="smemo-notebook-paper smemo-paper-card overflow-hidden bg-[var(--smemo-surface-elevated)] p-4 sm:p-6">
+    <div className="smemo-notebook-paper smemo-glass-card overflow-hidden p-4 sm:p-6">
       {/* Sottile linea di margine verticale stile quaderno cartaceo */}
       <div
         className="pointer-events-none absolute inset-y-0 left-6 hidden w-px bg-[var(--smemo-margin-line)] sm:block"
@@ -138,7 +138,7 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
                 <div
                   key={qn.id}
                   className={cn(
-                    'smemo-spring-card group relative rounded-md border p-3.5 shadow-2xs',
+                    'smemo-spring-card group relative rounded-2xl border p-3.5 shadow-sm backdrop-blur-sm',
                     POST_IT_STYLES[qn.color] ?? POST_IT_STYLES.yellow,
                     i % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]',
                     qn.done && 'opacity-65'

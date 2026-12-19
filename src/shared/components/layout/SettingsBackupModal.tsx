@@ -20,7 +20,7 @@ import {
 import { clearWorkspaceData } from '@/core/db/seed';
 import type { SmemoBackupPayload } from '@/core/db/types';
 import type { ProfilePreset } from '@/shared/data/profiles';
-import { SmemoWordmark, TricolorBar } from '@/shared/components/brand/BrandAssets';
+import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 import { downloadTextFile } from '@/core/platform/fileDownload';
 
 interface SettingsBackupModalProps {
@@ -136,11 +136,9 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="smemo-paper-card flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden bg-[var(--smemo-surface-elevated)] shadow-xl"
+        className="smemo-glass-card-strong flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <TricolorBar className="h-[3px]" />
-
         <div className="flex items-center justify-between border-b border-[var(--smemo-border)] px-6 py-4">
           <div className="flex items-center gap-3">
             <SmemoWordmark variant="black" size="sm" className="dark:brightness-0 dark:invert" />

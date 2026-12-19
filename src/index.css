@@ -2,10 +2,10 @@
 @custom-variant dark (&:where([data-theme="dark-punk"], [data-theme="dark-punk"] *));
 
 /* =========================================================
-   SMEMO MINIMALIST PAPER-GRID DESIGN SYSTEM
+   SMEMO FROSTED PAPER-GRID DESIGN SYSTEM
    Unità base: 8px · Quadretto sfondo: 24px × 24px (3 × 8px)
-   Font: Oswald (Display) · Poppins (UI) · Patrick Hand (Vignette & Post-it)
-   Bordi: 1px editoriali · Focus: 1.5px · Raggi: 6px (md) / 8px (lg)
+   Font: Space Grotesk (Display geometrico/digital) · Poppins (UI) · Patrick Hand (Vignette & Post-it)
+   Superfici: Frosted Glass stondato (22px) senza bande colore superiori
    ========================================================= */
 
 @theme {
@@ -19,23 +19,23 @@
   --color-smemo-red: #da2222;
   --color-smemo-navy: #17243d;
   --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Oswald", "Futura Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-display: "Space Grotesk", "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-hand: "Patrick Hand", "Comic Neue", cursive, sans-serif;
 }
 
 :root {
-  --smemo-bg: #fcfcfc;
+  --smemo-bg: #f6f7fa;
   --smemo-surface: #ffffff;
   --smemo-surface-elevated: #ffffff;
-  --smemo-border: rgba(8, 8, 8, 0.14);
-  --smemo-border-subtle: rgba(8, 8, 8, 0.08);
-  --smemo-border-strong: rgba(8, 8, 8, 0.24);
+  --smemo-border: rgba(8, 8, 8, 0.11);
+  --smemo-border-subtle: rgba(8, 8, 8, 0.06);
+  --smemo-border-strong: rgba(8, 8, 8, 0.18);
   --smemo-ink: #111111;
-  --smemo-grid-line: rgba(8, 8, 8, 0.045);
-  --smemo-margin-line: rgba(231, 87, 146, 0.24);
+  --smemo-grid-line: rgba(8, 8, 8, 0.055);
+  --smemo-margin-line: rgba(231, 87, 146, 0.22);
   --smemo-text: #111111;
   --smemo-text-muted: #52525b;
-  --smemo-sidebar-bg: #ffffff;
+  --smemo-sidebar-bg: rgba(255, 255, 255, 0.62);
   --smemo-sidebar-text: #111111;
   --smemo-sidebar-muted: #52525b;
   --smemo-sidebar-active-bg: #111111;
@@ -45,7 +45,16 @@
   --smemo-accent-cyan: #23b5d7;
   --smemo-accent-pink: #e75792;
   --smemo-accent-soft: rgba(254, 197, 2, 0.18);
-  --smemo-shadow-soft: 0 1px 2px rgba(8, 8, 8, 0.04);
+  --smemo-shadow-soft: 0 8px 26px rgba(17, 17, 17, 0.055), 0 1px 3px rgba(17, 17, 17, 0.035);
+  --smemo-glass-bg: rgba(255, 255, 255, 0.56);
+  --smemo-glass-bg-strong: rgba(255, 255, 255, 0.8);
+  --smemo-glass-border: rgba(255, 255, 255, 0.78);
+  --smemo-glass-ring: 0 0 0 1px rgba(17, 17, 17, 0.065);
+  --smemo-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(17, 17, 17, 0.025);
+  --smemo-glass-shadow: 0 8px 28px rgba(17, 17, 17, 0.06), 0 1px 2px rgba(17, 17, 17, 0.04);
+  --smemo-glass-shadow-hover: 0 14px 34px rgba(17, 17, 17, 0.1), 0 2px 6px rgba(17, 17, 17, 0.05);
+  --smemo-glass-blur: blur(18px) saturate(165%);
+  --smemo-card-radius: 22px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -61,63 +70,72 @@
 }
 
 [data-theme="giallo-pop"] {
-  --smemo-bg: #fffdf5;
+  --smemo-bg: #fdfaf0;
   --smemo-surface: #ffffff;
   --smemo-surface-elevated: #ffffff;
-  --smemo-border: rgba(8, 8, 8, 0.14);
-  --smemo-border-subtle: rgba(8, 8, 8, 0.08);
-  --smemo-border-strong: rgba(8, 8, 8, 0.26);
-  --smemo-grid-line: rgba(8, 8, 8, 0.05);
+  --smemo-border: rgba(8, 8, 8, 0.12);
+  --smemo-border-subtle: rgba(8, 8, 8, 0.06);
+  --smemo-border-strong: rgba(8, 8, 8, 0.2);
+  --smemo-grid-line: rgba(8, 8, 8, 0.055);
   --smemo-text: #111111;
   --smemo-text-muted: #52525b;
-  --smemo-sidebar-bg: #fec502;
+  --smemo-sidebar-bg: rgba(254, 197, 2, 0.88);
   --smemo-sidebar-text: #111111;
   --smemo-sidebar-muted: rgba(17, 17, 17, 0.72);
   --smemo-sidebar-active-bg: #111111;
   --smemo-sidebar-active-text: #ffffff;
   --smemo-accent: #111111;
   --smemo-accent-soft: rgba(254, 197, 2, 0.28);
+  --smemo-glass-bg: rgba(255, 255, 255, 0.58);
 }
 
 [data-theme="blu-smemo"] {
-  --smemo-bg: #f8fbfd;
+  --smemo-bg: #f3f8fc;
   --smemo-surface: #ffffff;
   --smemo-surface-elevated: #ffffff;
-  --smemo-border: rgba(23, 36, 61, 0.14);
-  --smemo-border-subtle: rgba(23, 36, 61, 0.08);
-  --smemo-border-strong: rgba(23, 36, 61, 0.26);
-  --smemo-grid-line: rgba(23, 36, 61, 0.048);
+  --smemo-border: rgba(23, 36, 61, 0.12);
+  --smemo-border-subtle: rgba(23, 36, 61, 0.06);
+  --smemo-border-strong: rgba(23, 36, 61, 0.22);
+  --smemo-grid-line: rgba(23, 36, 61, 0.058);
   --smemo-text: #111111;
   --smemo-text-muted: #475569;
-  --smemo-sidebar-bg: #17243d;
+  --smemo-sidebar-bg: rgba(23, 36, 61, 0.9);
   --smemo-sidebar-text: #ffffff;
   --smemo-sidebar-muted: rgba(255, 255, 255, 0.72);
   --smemo-sidebar-active-bg: #23b5d7;
   --smemo-sidebar-active-text: #111111;
   --smemo-accent: #23b5d7;
   --smemo-accent-soft: rgba(35, 181, 215, 0.14);
+  --smemo-glass-bg: rgba(255, 255, 255, 0.58);
 }
 
 [data-theme="dark-punk"] {
-  --smemo-bg: #0b0b0d;
-  --smemo-surface: #121318;
-  --smemo-surface-elevated: #16181f;
+  --smemo-bg: #0b0c10;
+  --smemo-surface: #12141a;
+  --smemo-surface-elevated: #171922;
   --smemo-border: rgba(255, 255, 255, 0.12);
   --smemo-border-subtle: rgba(255, 255, 255, 0.07);
-  --smemo-border-strong: rgba(255, 255, 255, 0.22);
+  --smemo-border-strong: rgba(255, 255, 255, 0.2);
   --smemo-ink: #fafafa;
-  --smemo-grid-line: rgba(255, 255, 255, 0.04);
+  --smemo-grid-line: rgba(255, 255, 255, 0.055);
   --smemo-margin-line: rgba(231, 87, 146, 0.28);
   --smemo-text: #fafafa;
   --smemo-text-muted: #a1a1aa;
-  --smemo-sidebar-bg: #070709;
+  --smemo-sidebar-bg: rgba(9, 10, 14, 0.72);
   --smemo-sidebar-text: #fafafa;
   --smemo-sidebar-muted: #a1a1aa;
   --smemo-sidebar-active-bg: #fec502;
   --smemo-sidebar-active-text: #111111;
   --smemo-accent: #fec502;
   --smemo-accent-soft: rgba(254, 197, 2, 0.16);
-  --smemo-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --smemo-shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.34);
+  --smemo-glass-bg: rgba(24, 27, 36, 0.54);
+  --smemo-glass-bg-strong: rgba(20, 22, 30, 0.8);
+  --smemo-glass-border: rgba(255, 255, 255, 0.13);
+  --smemo-glass-ring: 0 0 0 1px rgba(0, 0, 0, 0.32);
+  --smemo-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  --smemo-glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --smemo-glass-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 html,
@@ -132,13 +150,13 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Sfondo a quadretti minimalista con accenti pop SMEMO (24px × 24px) */
+/* Sfondo a quadretti globale con accenti ambient SMEMO (24px × 24px) che traspaiono dal frosted glass */
 .smemo-grid-bg {
   background-color: var(--smemo-bg);
   background-image:
-    radial-gradient(circle at 8% 12%, rgba(254, 197, 2, 0.08) 0%, transparent 38%),
-    radial-gradient(circle at 92% 18%, rgba(35, 181, 215, 0.08) 0%, transparent 36%),
-    radial-gradient(circle at 82% 88%, rgba(231, 87, 146, 0.07) 0%, transparent 40%),
+    radial-gradient(circle at 8% 12%, rgba(254, 197, 2, 0.13) 0%, transparent 40%),
+    radial-gradient(circle at 92% 16%, rgba(35, 181, 215, 0.13) 0%, transparent 38%),
+    radial-gradient(circle at 78% 88%, rgba(231, 87, 146, 0.11) 0%, transparent 42%),
     linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px, 24px 24px;
@@ -146,14 +164,14 @@ body,
 }
 [data-theme="dark-punk"] .smemo-grid-bg {
   background-image:
-    radial-gradient(circle at 10% 12%, rgba(254, 197, 2, 0.07) 0%, transparent 36%),
-    radial-gradient(circle at 90% 20%, rgba(35, 181, 215, 0.07) 0%, transparent 36%),
-    radial-gradient(circle at 80% 88%, rgba(231, 87, 146, 0.06) 0%, transparent 38%),
+    radial-gradient(circle at 10% 12%, rgba(254, 197, 2, 0.11) 0%, transparent 38%),
+    radial-gradient(circle at 90% 18%, rgba(35, 181, 215, 0.12) 0%, transparent 38%),
+    radial-gradient(circle at 78% 88%, rgba(231, 87, 146, 0.10) 0%, transparent 40%),
     linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--smemo-grid-line) 1px, transparent 1px);
 }
 
-/* Foglio quadrettato con sottile linea di margine rosa da quaderno */
+/* Foglio quadrettato delicato per journaling e note */
 .smemo-notebook-paper {
   background-image:
     linear-gradient(to right, var(--smemo-grid-line) 1px, transparent 1px),
@@ -165,8 +183,8 @@ body,
 .font-display {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.015em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
 }
 
 /* Terzo font editoriale: Patrick Hand — applicato SOLO a vignette, post-it e micro-annotazioni >= 15px */
@@ -175,66 +193,114 @@ body,
   letter-spacing: 0.01em;
 }
 
-/* Card minimalista da agenda cartacea: bordo 1px nitido, raggio 8px, elevazione impercettibile */
+/* Sistema globale Frosted Glass stondato (zero bande colore superiori) */
+.smemo-glass-card,
 .smemo-pop-card,
 .smemo-paper-card {
-  border: 1px solid var(--smemo-border);
-  border-radius: 8px;
-  box-shadow: var(--smemo-shadow-soft);
+  background-color: var(--smemo-glass-bg);
+  -webkit-backdrop-filter: var(--smemo-glass-blur);
+  backdrop-filter: var(--smemo-glass-blur);
+  border: 1px solid var(--smemo-glass-border);
+  border-radius: var(--smemo-card-radius);
+  box-shadow: var(--smemo-glass-ring), var(--smemo-glass-highlight), var(--smemo-glass-shadow);
 }
 
-/* CTA primaria: color-snap istantaneo + geometria elastica stile sticker */
+.smemo-glass-card-strong {
+  background-color: var(--smemo-glass-bg-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid var(--smemo-glass-border);
+  border-radius: 24px;
+  box-shadow: var(--smemo-glass-ring), var(--smemo-glass-highlight), var(--smemo-glass-shadow);
+}
+
+.smemo-glass-dark {
+  background-color: rgba(17, 17, 20, 0.84);
+  -webkit-backdrop-filter: var(--smemo-glass-blur);
+  backdrop-filter: var(--smemo-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--smemo-card-radius);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 32px rgba(0, 0, 0, 0.24);
+}
+
+.smemo-glass-tint-cyan {
+  background-color: rgba(35, 181, 215, 0.11);
+}
+.smemo-glass-tint-yellow {
+  background-color: rgba(254, 197, 2, 0.14);
+}
+.smemo-glass-tint-pink {
+  background-color: rgba(231, 87, 146, 0.11);
+}
+.smemo-glass-tint-ink {
+  background-color: rgba(17, 17, 17, 0.045);
+}
+[data-theme="dark-punk"] .smemo-glass-tint-cyan {
+  background-color: rgba(35, 181, 215, 0.14);
+}
+[data-theme="dark-punk"] .smemo-glass-tint-yellow {
+  background-color: rgba(254, 197, 2, 0.14);
+}
+[data-theme="dark-punk"] .smemo-glass-tint-pink {
+  background-color: rgba(231, 87, 146, 0.15);
+}
+[data-theme="dark-punk"] .smemo-glass-tint-ink {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .smemo-glass-card,
+  .smemo-pop-card,
+  .smemo-paper-card,
+  .smemo-glass-card-strong {
+    background-color: var(--smemo-surface-elevated);
+  }
+}
+
+/* CTA primaria stondata con physics elastica */
 .smemo-pop-btn {
-  border: 1px solid #111111;
-  border-radius: 6px;
-  box-shadow: 2px 2px 0px 0px #111111;
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(17, 17, 17, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition:
-    transform 0.42s var(--smemo-spring),
-    box-shadow 0.42s var(--smemo-spring),
-    background-color 0s linear,
-    color 0s linear;
+    transform 0.4s var(--smemo-spring),
+    box-shadow 0.35s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 [data-theme="dark-punk"] .smemo-pop-btn {
-  border-color: #fec502;
-  box-shadow: 2px 2px 0px 0px rgba(254, 197, 2, 0.45);
+  border-color: rgba(254, 197, 2, 0.42);
+  box-shadow: 0 8px 22px rgba(254, 197, 2, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .smemo-pop-btn:hover {
-  transform: translate(-1px, -1.5px) rotate(-0.8deg);
-  box-shadow: 3px 3px 0px 0px #111111;
+  transform: translateY(-1.5px) scale(1.015);
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 [data-theme="dark-punk"] .smemo-pop-btn:hover {
-  box-shadow: 3px 3px 0px 0px rgba(254, 197, 2, 0.62);
+  box-shadow: 0 12px 26px rgba(254, 197, 2, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .smemo-pop-btn:active {
-  transform: scale(0.92, 0.95) translate(1px, 1px);
-  box-shadow: 1px 1px 0px 0px #111111;
-}
-[data-theme="dark-punk"] .smemo-pop-btn:active {
-  box-shadow: 1px 1px 0px 0px rgba(254, 197, 2, 0.45);
+  transform: scale(0.95);
+  box-shadow: 0 3px 10px rgba(17, 17, 17, 0.12);
 }
 
-/* Card tattile elastica con color-snap e micro-tilt all'hover */
+/* Card glass tattile con lift morbido e rim luminoso all'hover */
 .smemo-spring-card {
   transition:
-    transform 0.42s var(--smemo-spring),
-    box-shadow 0.42s var(--smemo-spring),
-    border-color 0s linear,
-    background-color 0s linear,
-    color 0s linear;
+    transform 0.4s var(--smemo-spring),
+    box-shadow 0.32s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    color 0.18s ease;
 }
 .smemo-spring-card:hover {
-  transform: translateY(-2px) rotate(-0.6deg);
-  box-shadow: 2px 2px 0px 0px var(--smemo-ink);
-}
-[data-theme="dark-punk"] .smemo-spring-card:hover {
-  box-shadow: 2px 2px 0px 0px rgba(254, 197, 2, 0.35);
+  transform: translateY(-2.5px);
+  box-shadow: var(--smemo-glass-ring), var(--smemo-glass-highlight), var(--smemo-glass-shadow-hover);
 }
 .smemo-spring-card:active {
-  transform: scale(0.97, 0.98) translateY(0px) rotate(0deg);
-  box-shadow: 1px 1px 0px 0px var(--smemo-ink);
-}
-[data-theme="dark-punk"] .smemo-spring-card:active {
-  box-shadow: 1px 1px 0px 0px rgba(254, 197, 2, 0.25);
+  transform: scale(0.98) translateY(0px);
 }
 
 /* Squash-and-stretch rapido per tab, pillole e bottoni secondari */
@@ -490,8 +556,9 @@ body,
 }
 
 .sx-react-calendar-wrapper .sx__calendar {
-  border-radius: 8px;
-  border: 1px solid var(--smemo-border);
+  border-radius: 20px;
+  border: 1px solid var(--smemo-glass-border);
+  box-shadow: var(--smemo-glass-ring);
   font-family: var(--font-sans);
   --sx-color-primary: #111111;
   --sx-color-on-primary: #fec502;
