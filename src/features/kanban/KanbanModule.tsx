@@ -13,11 +13,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
-import type { ProfilePresetId } from '@/shared/data/profiles';
+import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy } from '@/shared/data/profileCopy';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { SparkleBurst } from '@/shared/components/brand/SmemoStickers';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import { KANBAN_COLUMNS, type KanbanColumnConfig } from './constants';
 import { ExamCardView } from './components/ExamCard';
 import { KanbanColumn } from './components/KanbanColumn';
@@ -29,10 +30,11 @@ import {
 
 interface KanbanModuleProps {
   profileId: ProfilePresetId;
+  studentLevel: StudentLevel;
 }
 
-export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
-  const copy = useMemo(() => getKanbanCopy(profileId), [profileId]);
+export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLevel }) => {
+  const copy = useMemo(() => getKanbanCopy(profileId, studentLevel), [profileId, studentLevel]);
   const columns: KanbanColumnConfig[] = useMemo(
     () =>
       KANBAN_COLUMNS.map((col) => ({
@@ -155,7 +157,7 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 pb-8 sm:space-y-5">
-      <div className="relative flex flex-wrap items-center justify-between gap-3">
+      <div className="relative flex flex-col items-start gap-3">
         <SparkleBurst
           triggerKey={goalBurstKey}
           label="Obiettivo raggiunto!"
@@ -168,14 +170,11 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId }) => {
           <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
         </div>
 
-        <button
-          type="button"
+        <SectionPrimaryCta
+          label={copy.addButton}
+          icon={Plus}
           onClick={() => setShowAdd(true)}
-          className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
-        >
-          <Plus className="h-4 w-4" />
-          {copy.addButton}
-        </button>
+        />
       </div>
 
       {/* Filtro rapido colonne per smartphone */}

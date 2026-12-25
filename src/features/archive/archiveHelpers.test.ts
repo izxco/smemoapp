@@ -7,11 +7,14 @@ import {
 } from './archiveHelpers';
 
 describe('archiveHelpers', () => {
-  it('restituisce le 3 edizioni predefinite 2026, 2027 (attiva) e 2028', () => {
+  it('restituisce le 8 edizioni dal 2020 al 2027 (senza 2028/2029) con copertine reali', () => {
     const editions = getDefaultEditions(1000);
-    expect(editions.map((e) => e.year)).toEqual([2026, 2027, 2028]);
+    expect(editions.map((e) => e.year)).toEqual([2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]);
     expect(editions.find((e) => e.year === 2027)?.status).toBe('active');
     expect(editions.find((e) => e.year === 2027)?.coverImageUrl).toBe('./smemo-cover.jpg');
+    for (const ed of editions.filter((e) => e.year < 2027)) {
+      expect(ed.coverImageUrl).toBe(`./covers/smemo-${ed.year}.jpg`);
+    }
   });
 
   it('estrae correttamente l’anno da date ISO e timestamp', () => {

@@ -19,7 +19,8 @@ import {
 } from '@/core/db/database';
 import { clearWorkspaceData } from '@/core/db/seed';
 import type { SmemoBackupPayload } from '@/core/db/types';
-import type { ProfilePreset } from '@/shared/data/profiles';
+import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
+import type { PlanTier } from '@/shared/data/plans';
 import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 import { downloadTextFile } from '@/core/platform/fileDownload';
 
@@ -29,6 +30,9 @@ interface SettingsBackupModalProps {
   studentName: string;
   degreeTargetCfu: number;
   profile: ProfilePreset;
+  studentLevel: StudentLevel;
+  plan: PlanTier;
+  onOpenPlanModal: () => void;
   onOpenCustomize: () => void;
 }
 
@@ -40,7 +44,7 @@ const SMEMO_MODULES_LIST = [
   { name: 'Smemo Calendario', role: 'Agenda impegni, lezioni e scadenze' },
   { name: 'Smemo Timer', role: 'Focus Pomodoro dedicato con pause guidate' },
   { name: 'Smemo Ripasso', role: 'Schede di studio a ripetizione spaziata' },
-  { name: 'Smemo Archivio', role: 'Collezione multi-anno (2026, 2027, 2028…) sfogliabile' },
+  { name: 'Smemo Archivio', role: 'Collezione multi-anno (2020–2027) sfogliabile' },
   { name: 'Smemo Shop', role: 'Store ufficiale smemoranda.it integrato in app' },
   { name: 'Smemo Cerca', role: 'Ricerca istantanea Ctrl+K offline' },
   { name: 'Smemo Archiviazione', role: 'Database locale offline e backup .smemo.json' },
@@ -52,6 +56,9 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   studentName,
   degreeTargetCfu,
   profile,
+  studentLevel,
+  plan,
+  onOpenPlanModal,
   onOpenCustomize,
 }) => {
   const [nameInput, setNameInput] = useState(studentName);
@@ -86,7 +93,7 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     await setSetting('studentName', nameInput.trim() || profile.defaultUserName);
-    if (profile.id === 'universita') {
+    if (profile.id === 'studente' && studentLevel === 'universita') {
       const cfuNum = Math.max(60, Math.min(360, Number(cfuInput) || 180));
       await setSetting('degreeTargetCfu', String(cfuNum));
     }
@@ -165,7 +172,27 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
           )}
 
           {/* Stato Privacy & Storage */}
-          <div className="rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-4">
+          <div className="smemo-glass-card smemo-glass-tint-yellow flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="space-y-0.5 text-sm">
+              <div className="font-bold text-[var(--smemo-text)]">
+                Piano attivo: {plan === 'pro' ? 'SMEMO Pro (Anteprima)' : 'SMEMO Base (Gratis)'}
+              </div>
+              <p className="text-xs text-[var(--smemo-text-muted)]">
+                {plan === 'pro'
+                  ? 'Ad-Free, font custom, Home personalizzabile e sezioni custom attivi.'
+                  : 'Tutte le funzioni core sono libere. Pro aggiunge Ad-Free e alta personalizzazione.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenPlanModal}
+              className="smemo-pop-btn bg-[#FEC502] px-4 py-2 text-xs font-bold uppercase text-[#111111]"
+            >
+              Confronta Piani
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-4">
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#23B5D7]" />
               <div className="space-y-1 text-sm">
@@ -244,7 +271,7 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
                 placeholder="Nome o titolo diario"
                 className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-medium outline-none focus:border-[var(--smemo-ink)] sm:col-span-2"
               />
-              {profile.id === 'universita' && (
+              {profile.id === 'studente' && studentLevel === 'universita' && (
                 <input
                   type="number"
                   min={60}

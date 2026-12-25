@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { ExamItem } from '@/core/db/types';
 import type { SectionId } from '@/shared/types/navigation';
-import type { ProfilePreset } from '@/shared/data/profiles';
+import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { ModuleStickerIcon, ScallopedBadge } from '@/shared/components/brand/SmemoStickers';
 
@@ -23,6 +23,7 @@ interface KpiStatsGridProps {
   stats: DashboardStats;
   degreeTargetCfu: number;
   profile: ProfilePreset;
+  studentLevel: StudentLevel;
   onNavigate: (section: SectionId) => void;
 }
 
@@ -33,8 +34,11 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
   stats,
   degreeTargetCfu,
   profile,
+  studentLevel,
   onNavigate,
 }) => {
+  const isSuperiori = profile.id === 'studente' && studentLevel === 'superiori';
+  const isUniversita = profile.id === 'studente' && studentLevel === 'universita';
   const go = (section: SectionId) => {
     playSmemoSound('pop');
     onNavigate(section);
@@ -152,7 +156,7 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#be185d] dark:text-[#FF66B8]">
-            {profile.id === 'superiori' ? 'Prossima Verifica' : 'Prossimo Appello'}
+            {isSuperiori ? 'Prossima Verifica' : 'Prossimo Appello'}
           </span>
           {stats.nextExam ? (
             <ScallopedBadge
@@ -198,7 +202,7 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
           {stats.weightedAvg > 0 ? stats.weightedAvg.toFixed(2) : '—'}
         </div>
         <div className="mt-1 text-xs text-[var(--smemo-text-muted)]">
-          {profile.id === 'universita'
+          {isUniversita
             ? `Base: ${stats.degreeBase > 0 ? `${stats.degreeBase.toFixed(1)}/110` : '—'}`
             : `${stats.passedCount} registrati`}
         </div>
@@ -210,10 +214,10 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
         className={`${KPI_CARD_CLS} smemo-glass-tint-yellow`}
       >
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#926900] dark:text-[#FEC502]">
-          {profile.id === 'universita' ? `CFU · ${cfuPercent}%` : 'Completati'}
+          {isUniversita ? `CFU · ${cfuPercent}%` : 'Completati'}
         </span>
         <div className="font-display mt-2 text-2xl">
-          {profile.id === 'universita' ? (
+          {isUniversita ? (
             <>
               {stats.totalCfu}
               <span className="ml-1 font-sans text-xs font-medium text-[var(--smemo-text-muted)]">
@@ -224,7 +228,7 @@ export const KpiStatsGrid: React.FC<KpiStatsGridProps> = ({
             stats.passedCount
           )}
         </div>
-        {profile.id === 'universita' && (
+        {isUniversita && (
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/12">
             <div className="h-full bg-[#FEC502] transition-all" style={{ width: `${cfuPercent}%` }} />
           </div>

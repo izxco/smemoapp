@@ -1,5 +1,6 @@
 import { db } from './database';
 import { getDefaultEditions } from '@/features/archive/archiveHelpers';
+import { normalizeLegacyProfile } from '@/shared/data/profiles';
 
 /**
  * Inizializza le impostazioni base al primo avvio senza popolare dati demo finti.
@@ -82,6 +83,51 @@ export async function ensureInitialized(): Promise<void> {
     }
     await db.settings.put({ key: 'timerModuleAdded', value: 'true' });
   }
+
+  // Migrazione v2: riordino in 3 macro-profili (personale, studente con livello, lavoro)
+  const profilesV2Migrated = await db.settings.get('profilesV2Migrated');
+  if (!profilesV2Migrated) {
+    const existingProfile = await db.settings.get('profileId');
+    if (existingProfile?.value) {
+      const normalized = normalizeLegacyProfile(existingProfile.value);
+      await db.settings.put({ key: 'profileId', value: normalized.profileId });
+      if (normalized.studentLevel) {
+        await db.settings.put({ key: 'studentLevel', value: normalized.studentLevel });
+      }
+    }
+    const existingPlan = await db.settings.get('planTier');
+    if (!existingPlan) {
+      await db.settings.put({ key: 'planTier', value: 'base' });
+    }
+    await db.settings.put({ key: 'profilesV2Migrated', value: 'true' });
+  }
+
+  // Migrazione archivio storico 2020-2027: aggiunge copertine reali 2020-2026 e rimuove 2028/2029
+  const coversMigrated = await db.settings.get('archiveCovers2020To2027');
+  if (!coversMigrated) {
+    const defaults = getDefaultEditions();
+    const existing = await db.editions.toArray();
+    const existingMap = new Map(existing.map((e) => [e.year, e]));
+
+    await db.editions.bulkDelete([2028, 2029]);
+    await db.editions.bulkPut(
+      defaults.map((def) => {
+        const prev = existingMap.get(def.year);
+        return prev
+          ? {
+              ...def,
+              memoriesNote: prev.memoriesNote || '',
+              status: prev.year === 2027 ? 'active' : 'archived',
+            }
+          : def;
+      })
+    );
+    const activeYr = await db.settings.get('activeEditionYear');
+    if (activeYr && Number(activeYr.value) >= 2028) {
+      await db.settings.put({ key: 'activeEditionYear', value: '2027' });
+    }
+    await db.settings.put({ key: 'archiveCovers2020To2027', value: 'true' });
+  }
 }
 
 /**
@@ -100,6 +146,7 @@ export async function clearWorkspaceData(): Promise<void> {
       db.journalEntries,
       db.editions,
       db.scannedPages,
+      db.customSections,
     ],
     async () => {
       await Promise.all([
@@ -112,6 +159,7 @@ export async function clearWorkspaceData(): Promise<void> {
         db.journalEntries.clear(),
         db.editions.clear(),
         db.scannedPages.clear(),
+        db.customSections.clear(),
       ]);
     }
   );

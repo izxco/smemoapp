@@ -97,7 +97,11 @@ const SHOP_CATEGORIES: ShopCategory[] = [
 
 type ShopViewMode = 'vetrina' | 'web';
 
-export const ShopModule: React.FC = () => {
+interface ShopModuleProps {
+  hideBranded?: boolean;
+}
+
+export const ShopModule: React.FC<ShopModuleProps> = ({ hideBranded = false }) => {
   const isDesktop = useIsDesktopViewport();
   const [userPreferredMode, setUserPreferredMode] = useState<ShopViewMode | null>(null);
   const viewMode: ShopViewMode = userPreferredMode ?? (isDesktop ? 'web' : 'vetrina');
@@ -316,7 +320,9 @@ export const ShopModule: React.FC = () => {
             </section>
 
             {/* Slot Branded Content / Collezioni in evidenza */}
-            <BrandedContentStrip placement="shop" title="In evidenza · Linee & Collab" />
+            {!hideBranded && (
+              <BrandedContentStrip placement="shop" title="In evidenza · Linee & Collab" />
+            )}
 
             {/* Nota editoriale + accesso rapido all'anteprima integrata */}
             <footer className="flex flex-col items-start justify-between gap-2 border-t border-[var(--smemo-border-subtle)] pt-4 sm:flex-row sm:items-center">

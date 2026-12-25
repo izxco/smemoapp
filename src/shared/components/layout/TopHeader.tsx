@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Crown,
   SlidersHorizontal,
+  Timer,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -11,37 +13,56 @@ import {
   PROFILE_PRESETS,
   type ProfilePreset,
   type ProfilePresetId,
+  type StudentLevel,
 } from '@/shared/data/profiles';
+import type { PlanTier } from '@/shared/data/plans';
+import { useSmemoTimer } from '@/core/platform/TimerContext';
+import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { cn } from '@/shared/lib/utils';
 import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
 
 interface TopHeaderProps {
   activeSection: SectionId;
+  activeCustomTitle?: string | null;
+  activeCustomEmoji?: string | null;
   navItems: NavItemConfig[];
   isDark: boolean;
   profile: ProfilePreset;
+  studentLevel: StudentLevel;
+  plan: PlanTier;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onSelectHome: () => void;
+  onOpenTimer: () => void;
   onQuickSwitchProfile: (id: ProfilePresetId) => void;
+  onSwitchStudentLevel: (level: StudentLevel) => void;
+  onOpenPlanModal: () => void;
   onOpenCustomize: () => void;
   onOpenSearch: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeSection,
+  activeCustomTitle,
+  activeCustomEmoji,
   navItems,
   isDark,
   profile,
+  studentLevel,
+  plan,
   soundEnabled,
   onToggleSound,
   onSelectHome,
+  onOpenTimer,
   onQuickSwitchProfile,
+  onSwitchStudentLevel,
+  onOpenPlanModal,
   onOpenCustomize,
   onOpenSearch: _onOpenSearch,
 }) => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const timer = useSmemoTimer();
 
   const currentNav = navItems.find((n) => n.id === activeSection) ?? navItems[0];
 
@@ -76,29 +97,56 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <SmemoWordmark variant={isDark ? 'white' : 'black'} size="sm" />
         </button>
 
-        {currentNav && activeSection !== 'oggi' && (
+        {(activeCustomTitle || (currentNav && activeSection !== 'oggi')) && (
           <div className="flex min-w-0 items-center gap-2 lg:hidden">
             <span className="h-3.5 w-px bg-[var(--smemo-border)]" aria-hidden="true" />
             <span className="truncate text-xs font-semibold text-[var(--smemo-text-muted)]">
-              {currentNav.shortLabel}
+              {activeCustomTitle ? `${activeCustomEmoji ?? ''} ${activeCustomTitle}` : currentNav?.shortLabel}
             </span>
           </div>
         )}
 
-        {currentNav && (
+        {(activeCustomTitle || currentNav) && (
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
             <span className="rounded-full bg-[#FEC502] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#111111] shadow-[0_2px_10px_rgba(254,197,2,0.28)]">
-              {currentNav.label}
+              {activeCustomTitle ? `${activeCustomEmoji ?? ''} ${activeCustomTitle}` : currentNav?.label}
             </span>
             <span className="truncate text-xs text-[var(--smemo-text-muted)]">
-              {currentNav.tagline}
+              {activeCustomTitle
+                ? 'Sezione personalizzata · Salvataggio locale'
+                : currentNav?.tagline}
             </span>
           </div>
         )}
       </div>
 
-      {/* Destra: Azioni essenziali con target touch 36px/40px puliti */}
+      {/* Destra: Pill notifica timer attivo + audio + profilo */}
       <div className="flex items-center gap-1.5">
+        {timer.isActive && (
+          <button
+            type="button"
+            onClick={() => {
+              playSmemoSound('pop');
+              onOpenTimer();
+            }}
+            title={timer.running ? 'Timer in corso — clicca per aprire' : 'Timer in pausa — clicca per riprendere'}
+            aria-label={`Timer attivo ${timer.formattedTime}`}
+            className={cn(
+              'smemo-spring-press inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold tabular-nums transition sm:px-3',
+              timer.running
+                ? 'border-[#111111]/20 bg-[#111113] text-white shadow-[0_4px_14px_rgba(0,0,0,0.2)] dark:border-[#FEC502]/60'
+                : 'border-[var(--smemo-border-strong)] bg-white/75 text-[var(--smemo-text)] dark:bg-white/10'
+            )}
+          >
+            <span
+              className={cn('h-2 w-2 shrink-0 rounded-full', timer.running && 'animate-pulse')}
+              style={{ backgroundColor: timer.dynamicColor }}
+            />
+            <Timer className="h-3.5 w-3.5 shrink-0" style={{ color: timer.dynamicColor }} />
+            <span className="font-display text-[12px] leading-none">{timer.formattedTime}</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onToggleSound}
@@ -177,16 +225,65 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </div>
 
                 <div className="mt-2 border-t border-[var(--smemo-border-subtle)] pt-2">
+                  {profile.id === 'studente' && (
+                    <div className="mb-2 grid grid-cols-2 gap-1 rounded-full border border-[var(--smemo-border-subtle)] bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+                      {(
+                        [
+                          ['superiori', '🎒 Scuola'],
+                          ['universita', '🎓 Uni'],
+                        ] as const
+                      ).map(([lvl, label]) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => onSwitchStudentLevel(lvl)}
+                          className={cn(
+                            'rounded-full py-1 text-[11px] font-bold transition',
+                            studentLevel === lvl
+                              ? 'bg-[#FEC502] text-[#111111]'
+                              : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+                          )}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onOpenPlanModal();
+                    }}
+                    className="mb-1.5 flex w-full items-center justify-between gap-2 rounded-full border border-[var(--smemo-border)] bg-white/60 px-3 py-1.5 text-xs font-semibold text-[var(--smemo-text)] backdrop-blur-sm transition hover:border-[#FEC502] dark:bg-white/[0.06]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Crown className="h-3.5 w-3.5 text-[#FEC502]" />
+                      <span>Piano {plan === 'pro' ? 'Pro' : 'Base'}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase',
+                        plan === 'pro'
+                          ? 'bg-[#FEC502] text-[#111111]'
+                          : 'bg-black/8 text-[var(--smemo-text-muted)] dark:bg-white/12'
+                      )}
+                    >
+                      {plan === 'pro' ? 'PRO' : 'Confronta'}
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
                       onOpenCustomize();
                     }}
-                    className="flex w-full items-center justify-center gap-2 rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:bg-[#111111] hover:text-[#FEC502]"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text)] transition hover:bg-[#111111] hover:text-[#FEC502]"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
-                    Personalizza moduli
+                    Personalizza
                   </button>
                 </div>
               </div>

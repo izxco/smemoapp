@@ -92,7 +92,8 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
       filter: 'clean',
       createdAt: 3100,
     });
-    await setSetting('profileId', 'professionista');
+    await setSetting('profileId', 'lavoro');
+    await setSetting('planTier', 'pro');
     await setSetting('theme', 'dark-punk');
 
     const backup = await exportWorkspaceBackup();
@@ -129,6 +130,7 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     const restoredEditions = await db.editions.toArray();
     const restoredScans = await db.scannedPages.toArray();
     const restoredProfile = await db.settings.get('profileId');
+    const restoredPlan = await db.settings.get('planTier');
 
     expect(restoredNotes).toHaveLength(1);
     expect(restoredNotes[0].title).toBe('Nota di test');
@@ -141,7 +143,8 @@ describe('Backup e ripristino locale .smemo.json (IndexedDB)', () => {
     expect(restoredEditions[0].memoriesNote).toBe('Ricordo speciale 2027');
     expect(restoredScans).toHaveLength(1);
     expect(restoredScans[0].noteId).toBe('n1');
-    expect(restoredProfile?.value).toBe('professionista');
+    expect(restoredProfile?.value).toBe('lavoro');
+    expect(restoredPlan?.value).toBe('pro');
   });
 
   it('supporta backup precedenti senza journalEntries', async () => {

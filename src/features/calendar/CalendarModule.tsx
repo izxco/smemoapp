@@ -13,8 +13,9 @@ import '@schedule-x/theme-default/dist/index.css';
 import { BookMarked, CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { CalendarCategory, CalendarEventItem } from '@/core/db/types';
-import type { ProfilePresetId } from '@/shared/data/profiles';
+import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getCalendarCopy } from '@/shared/data/profileCopy';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import { uid } from '@/shared/lib/utils';
 
 const TIMEZONE = 'Europe/Rome';
@@ -48,10 +49,15 @@ function mapToScheduleX(items: CalendarEventItem[]): CalendarEventExternal[] {
 interface CalendarModuleProps {
   isDark: boolean;
   profileId: ProfilePresetId;
+  studentLevel: StudentLevel;
 }
 
-export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileId }) => {
-  const copy = useMemo(() => getCalendarCopy(profileId), [profileId]);
+export const CalendarModule: React.FC<CalendarModuleProps> = ({
+  isDark,
+  profileId,
+  studentLevel,
+}) => {
+  const copy = useMemo(() => getCalendarCopy(profileId, studentLevel), [profileId, studentLevel]);
   const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
   const [showModal, setShowModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
@@ -162,20 +168,17 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({ isDark, profileI
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3">
         <div>
           <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">{copy.title}</h1>
           <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
         </div>
 
-        <button
-          type="button"
+        <SectionPrimaryCta
+          label="Nuovo Evento"
+          icon={CalendarPlus}
           onClick={() => setShowModal(true)}
-          className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
-        >
-          <CalendarPlus className="h-4 w-4" />
-          Nuovo Evento
-        </button>
+        />
       </div>
 
       {/* Legenda categorie contestuale al profilo */}

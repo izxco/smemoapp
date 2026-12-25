@@ -2,18 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   PROFILE_PRESETS,
   getProfilePreset,
+  normalizeLegacyProfile,
   parseEnabledSections,
 } from './profiles';
 import { getCalendarCopy, getKanbanCopy, getLibrettoCopy } from './profileCopy';
 
-describe('Profili preimpostati e personalizzazione interfaccia', () => {
-  it('espone i 4 profili preimpostati con Smemo Diario, Timer, Archivio e Shop inclusi', () => {
-    expect(PROFILE_PRESETS.map((p) => p.id)).toEqual([
-      'personale',
-      'professionista',
-      'superiori',
-      'universita',
-    ]);
+describe('Macro-profili (Personale, Studente, Lavoro) e personalizzazione interfaccia', () => {
+  it('espone i 3 macro-profili con Diario, Timer, Archivio e Shop inclusi', () => {
+    expect(PROFILE_PRESETS.map((p) => p.id)).toEqual(['personale', 'studente', 'lavoro']);
     for (const preset of PROFILE_PRESETS) {
       expect(preset.defaultSections).toContain('oggi');
       expect(preset.defaultSections).toContain('timer');
@@ -22,9 +18,18 @@ describe('Profili preimpostati e personalizzazione interfaccia', () => {
     }
   });
 
-  it('fa fallback sicuro al profilo personale per ID sconosciuto o rimosso', () => {
-    expect(getProfilePreset('inesistente').id).toBe('personale');
+  it('migra in sicurezza i vecchi ID profilo e fa fallback a personale', () => {
+    expect(normalizeLegacyProfile('professionista')).toEqual({ profileId: 'lavoro' });
+    expect(normalizeLegacyProfile('superiori')).toEqual({
+      profileId: 'studente',
+      studentLevel: 'superiori',
+    });
+    expect(normalizeLegacyProfile('universita')).toEqual({
+      profileId: 'studente',
+      studentLevel: 'universita',
+    });
     expect(getProfilePreset('creativo').id).toBe('personale');
+    expect(getProfilePreset('inesistente').id).toBe('personale');
     expect(getProfilePreset(undefined).id).toBe('personale');
   });
 
@@ -36,18 +41,18 @@ describe('Profili preimpostati e personalizzazione interfaccia', () => {
     expect(fallback).toEqual(['oggi', 'appunti']);
   });
 
-  it('adatta correttamente testi e scale di Bacheca, Libretto e Calendario al profilo', () => {
-    expect(getKanbanCopy('universita').showCfu).toBe(true);
-    expect(getKanbanCopy('professionista').showCfu).toBe(false);
-    expect(getKanbanCopy('professionista').promptGradeOnDone).toBe(false);
-    expect(getKanbanCopy('superiori').gradeMax).toBe(10);
+  it('adatta correttamente testi e scale di Bacheca, Libretto e Calendario al profilo e livello studente', () => {
+    expect(getKanbanCopy('studente', 'universita').showCfu).toBe(true);
+    expect(getKanbanCopy('studente', 'superiori').gradeMax).toBe(10);
+    expect(getKanbanCopy('lavoro').showCfu).toBe(false);
+    expect(getKanbanCopy('lavoro').promptGradeOnDone).toBe(false);
 
-    expect(getLibrettoCopy('universita').gradeMin).toBe(18);
-    expect(getLibrettoCopy('superiori').gradeMax).toBe(10);
+    expect(getLibrettoCopy('studente', 'universita').gradeMin).toBe(18);
+    expect(getLibrettoCopy('studente', 'superiori').gradeMax).toBe(10);
     expect(getLibrettoCopy('personale').gradeMax).toBe(100);
 
-    expect(getCalendarCopy('professionista').categories.lezione.label).toContain('Riunione');
-    expect(getCalendarCopy('superiori').categories.appello.label).toContain('Verifica');
-    expect(getCalendarCopy('universita').categories.appello.label).toContain('Appello');
+    expect(getCalendarCopy('lavoro').categories.lezione.label).toContain('Riunione');
+    expect(getCalendarCopy('studente', 'superiori').categories.appello.label).toContain('Verifica');
+    expect(getCalendarCopy('studente', 'universita').categories.appello.label).toContain('Appello');
   });
 });

@@ -1,5 +1,9 @@
 import type { CalendarCategory, ExamStatus } from '@/core/db/types';
-import type { ProfilePresetId } from './profiles';
+import {
+  normalizeLegacyProfile,
+  type ProfilePresetId,
+  type StudentLevel,
+} from './profiles';
 
 export interface KanbanProfileCopy {
   title: string;
@@ -48,11 +52,26 @@ export interface CalendarProfileCopy {
   categories: Record<CalendarCategory, { label: string; color: string }>;
 }
 
-export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
-  switch (profileId) {
+function resolveMode(
+  profileId: ProfilePresetId | string,
+  studentLevel: StudentLevel = 'universita'
+): 'universita' | 'superiori' | 'lavoro' | 'personale' {
+  const norm = normalizeLegacyProfile(profileId);
+  if (norm.profileId === 'studente') {
+    return norm.studentLevel ?? studentLevel;
+  }
+  return norm.profileId;
+}
+
+export function getKanbanCopy(
+  profileId: ProfilePresetId,
+  studentLevel: StudentLevel = 'universita'
+): KanbanProfileCopy {
+  const mode = resolveMode(profileId, studentLevel);
+  switch (mode) {
     case 'universita':
       return {
-        title: 'SMEMO BACHECA · PIANO SESSIONE',
+        title: 'SMEMO OBIETTIVI · PIANO SESSIONE',
         subtitle:
           'Trascina gli esami tra le colonne — quando li sposti in Superato aggiornano in automatico Smemo Libretto!',
         addButton: 'Aggiungi Esame',
@@ -76,7 +95,7 @@ export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
       };
     case 'superiori':
       return {
-        title: 'SMEMO BACHECA · COMPITI & VERIFICHE',
+        title: 'SMEMO OBIETTIVI · COMPITI & VERIFICHE',
         subtitle:
           'Organizza compiti, interrogazioni e verifiche — spostandoli in Completato puoi registrare subito il voto!',
         addButton: 'Nuova Verifica / Compito',
@@ -98,9 +117,9 @@ export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
           passed: { title: 'Completato', subtitle: 'Fatto / Valutato' },
         },
       };
-    case 'professionista':
+    case 'lavoro':
       return {
-        title: 'SMEMO BACHECA · PROGETTI & TASK',
+        title: 'SMEMO OBIETTIVI · PROGETTI & TASK',
         subtitle:
           'Gestisci progetti, deliverable e scadenze spostando le schede tra le colonne del tuo flusso di lavoro.',
         addButton: 'Nuova Attività',
@@ -124,7 +143,7 @@ export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
       };
     default:
       return {
-        title: 'SMEMO BACHECA · OBIETTIVI & TO-DO',
+        title: 'SMEMO OBIETTIVI · TO-DO & TRAGUARDI',
         subtitle:
           'Organizza obiettivi, commissioni e progetti personali spostando le card da fare fino a completate.',
         addButton: 'Nuovo Obiettivo',
@@ -149,8 +168,13 @@ export function getKanbanCopy(profileId: ProfilePresetId): KanbanProfileCopy {
   }
 }
 
-export function getLibrettoCopy(profileId: ProfilePresetId): LibrettoProfileCopy {
-  if (profileId === 'universita') {
+export function getLibrettoCopy(
+  profileId: ProfilePresetId,
+  studentLevel: StudentLevel = 'universita'
+): LibrettoProfileCopy {
+  const mode = resolveMode(profileId, studentLevel);
+
+  if (mode === 'universita') {
     return {
       title: 'SMEMO LIBRETTO · ESAMI & MEDIA',
       subtitle:
@@ -174,7 +198,7 @@ export function getLibrettoCopy(profileId: ProfilePresetId): LibrettoProfileCopy
     };
   }
 
-  if (profileId === 'superiori') {
+  if (mode === 'superiori') {
     return {
       title: 'SMEMO VOTI · MATERIE & MEDIA',
       subtitle:
@@ -221,8 +245,12 @@ export function getLibrettoCopy(profileId: ProfilePresetId): LibrettoProfileCopy
   };
 }
 
-export function getCalendarCopy(profileId: ProfilePresetId): CalendarProfileCopy {
-  switch (profileId) {
+export function getCalendarCopy(
+  profileId: ProfilePresetId,
+  studentLevel: StudentLevel = 'universita'
+): CalendarProfileCopy {
+  const mode = resolveMode(profileId, studentLevel);
+  switch (mode) {
     case 'universita':
       return {
         title: 'SMEMO CALENDARIO · LEZIONI & APPELLI',
@@ -249,7 +277,7 @@ export function getCalendarCopy(profileId: ProfilePresetId): CalendarProfileCopy
           scadenza: { label: 'Scadenza', color: '#DA2222' },
         },
       };
-    case 'professionista':
+    case 'lavoro':
       return {
         title: 'SMEMO CALENDARIO · RIUNIONI & SCADENZE',
         subtitle: 'Pianifica call, blocchi di lavoro concentrato, milestone e consegne clienti.',

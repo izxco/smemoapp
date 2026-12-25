@@ -4,6 +4,7 @@ import { Plus, SlidersHorizontal } from 'lucide-react';
 import { formatItalianDate } from '@/shared/lib/utils';
 import type { ProfilePreset } from '@/shared/data/profiles';
 import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 
 interface DashboardHeroProps {
   studentName: string;
@@ -42,15 +43,8 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             {profile.heroSubtitle}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onCreateNote}
-              className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-bold uppercase text-[#111111]"
-            >
-              <Plus className="h-4 w-4" />
-              Nuova Nota
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <SectionPrimaryCta label="Nuova Nota" icon={Plus} onClick={onCreateNote} />
 
             <button
               type="button"

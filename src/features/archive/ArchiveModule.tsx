@@ -28,6 +28,7 @@ import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { PageScannerModal } from '@/features/scanner/PageScannerModal';
 import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
 import { BrandedContentStrip } from '@/shared/components/common/BrandedContentStrip';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import {
   ScallopedBadge,
   SelectionBoxFrame,
@@ -41,6 +42,7 @@ import {
 
 interface ArchiveModuleProps {
   onNavigate: (section: SectionId, targetId?: string) => void;
+  hideBranded?: boolean;
 }
 
 const STATUS_LABELS: Record<EditionStatus, { label: string; cls: string }> = {
@@ -57,7 +59,10 @@ const STATUS_LABELS: Record<EditionStatus, { label: string; cls: string }> = {
 
 type ContentTab = 'scans' | 'journal' | 'notes' | 'events' | 'paperRefs';
 
-export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
+export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
+  onNavigate,
+  hideBranded = false,
+}) => {
   const dbEditions = useLiveQuery(() => db.editions.orderBy('year').toArray(), []);
   const journalEntries = useLiveQuery(() => db.journalEntries.toArray(), []) ?? [];
   const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
@@ -87,7 +92,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
 
   // Form nuova edizione
   const [newYear, setNewYear] = useState(() => {
-    const maxYear = Math.max(2028, ...editions.map((e) => e.year));
+    const maxYear = Math.max(2027, ...editions.map((e) => e.year));
     return String(maxYear + 1);
   });
   const [newTitle, setNewTitle] = useState('');
@@ -225,9 +230,9 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#111111]/20 bg-[#FEC502] text-[#111111]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/15 bg-[#FEC502] text-[#111111]">
             <Library className="h-5 w-5" />
           </span>
           <div>
@@ -235,33 +240,27 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
               Le mie Smemo · Archivio
             </h1>
             <p className="text-sm text-[var(--smemo-text-muted)]">
-              Colleziona e sfoglia ogni edizione annuale (2026, 2027, 2028…) come sullo scaffale di casa.
+              Colleziona e sfoglia ogni edizione annuale (2020–2027) come sullo scaffale di casa.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SectionPrimaryCta
+            label="Nuova Edizione"
+            icon={Plus}
+            onClick={() => setShowAddModal(true)}
+          />
           <button
             type="button"
             onClick={() => {
               playSmemoSound('pop');
               setScannerOpen(true);
             }}
-            className="smemo-spring-press inline-flex items-center gap-2 rounded-md border border-[#111111] bg-[#23B5D7] px-3.5 py-2 text-xs font-black uppercase text-[#111111]"
+            className="smemo-spring-press inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#111111]/20 bg-[#23B5D7] px-4 py-2 text-xs font-bold uppercase text-[#111111]"
           >
             <ScanLine className="h-4 w-4" />
             Scansiona
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              playSmemoSound('pop');
-              setShowAddModal(true);
-            }}
-            className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#111111]"
-          >
-            <Plus className="h-4 w-4" />
-            Nuova Edizione
           </button>
         </div>
       </div>
@@ -720,11 +719,13 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      <BrandedContentStrip
-        placement="archive"
-        title="Scopri le nuove edizioni & collezioni"
-        compact
-      />
+      {!hideBranded && (
+        <BrandedContentStrip
+          placement="archive"
+          title="Scopri le nuove edizioni & collezioni"
+          compact
+        />
+      )}
 
       {/* Modale Aggiungi Nuova Edizione */}
       {showAddModal && (
@@ -781,7 +782,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({ onNavigate }) => {
               <label className="block space-y-1 text-xs font-bold uppercase">
                 <span>Titolo Edizione</span>
                 <input
-                  placeholder="es. Smemo 29 · Special Edition"
+                  placeholder="es. Smemo 28 · Special Edition"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-normal"

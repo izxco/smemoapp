@@ -38,9 +38,9 @@ export const NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'kanban',
-    label: 'Smemo Bacheca',
-    shortLabel: 'Bacheca',
-    tagline: 'Gestione esami a colonne drag & drop',
+    label: 'Smemo Obiettivi',
+    shortLabel: 'Obiettivi',
+    tagline: 'Obiettivi, attività e traguardi a colonne drag & drop',
   },
   {
     id: 'libretto',
@@ -70,7 +70,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     id: 'archivio',
     label: 'Smemo Archivio',
     shortLabel: 'Archivio',
-    tagline: 'Le tue edizioni 2026, 2027, 2028 sfogliabili anno per anno',
+    tagline: 'Collezione edizioni Smemo 2020–2027 sfogliabili anno per anno',
   },
   {
     id: 'shop',

@@ -16,7 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import type { CustomSectionDoc } from '@/core/db/types';
 import { type NavItemConfig, type SectionId } from '@/shared/types/navigation';
+import type { PlanTier } from '@/shared/data/plans';
 import { SMEMO_THEMES, type SmemoThemeId } from '@/shared/data/brandCopy';
 import {
   BrandBurstTrio,
@@ -30,8 +32,13 @@ import { playSmemoSound } from '@/core/platform/smemoSounds';
 
 interface SidebarProps {
   activeSection: SectionId;
+  activeCustomSectionId: string | null;
+  customSections: CustomSectionDoc[];
+  plan: PlanTier;
   navItems: NavItemConfig[];
   onSelectSection: (section: SectionId) => void;
+  onSelectCustomSection: (id: string) => void;
+  onOpenPlanModal: () => void;
   theme: SmemoThemeId;
   onChangeTheme: (theme: SmemoThemeId) => void;
   onOpenSearch: () => void;
@@ -58,8 +65,13 @@ const sectionIconMap: Record<SectionId, React.ComponentType<{ className?: string
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
+  activeCustomSectionId,
+  customSections,
+  plan,
   navItems,
   onSelectSection,
+  onSelectCustomSection,
+  onOpenPlanModal,
   theme,
   onChangeTheme,
   onOpenSearch,
@@ -143,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-1">
             {navItems.map((item) => {
-              const isActive = activeSection === item.id;
+              const isActive = !activeCustomSectionId && activeSection === item.id;
               const badge = getBadge(item.id);
 
               return (
@@ -183,6 +195,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               );
             })}
+
+            {customSections.length > 0 && (
+              <div className="pt-2">
+                <div className="mb-1 px-3 text-[10px] font-bold uppercase tracking-wider opacity-60">
+                  Le tue sezioni
+                </div>
+                {customSections.map((cs) => {
+                  const isActive = activeCustomSectionId === cs.id;
+                  return (
+                    <button
+                      key={cs.id}
+                      type="button"
+                      onClick={() => {
+                        playSmemoSound('pop');
+                        onSelectCustomSection(cs.id);
+                      }}
+                      className={cn(
+                        'smemo-spring-press group flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'bg-[var(--smemo-sidebar-active-bg)] font-semibold text-[var(--smemo-sidebar-active-text)]'
+                          : isDarkSidebar
+                            ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                            : 'text-[var(--smemo-sidebar-text)]/80 hover:bg-black/5 hover:text-[var(--smemo-sidebar-text)]'
+                      )}
+                    >
+                      <span
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-black/15 text-sm"
+                        style={{ backgroundColor: cs.accentColor }}
+                      >
+                        {cs.emoji}
+                      </span>
+                      <span className="truncate">{cs.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </nav>
 
           <div className="border-t border-current/10 px-4 py-4">
@@ -226,6 +275,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           <div className="space-y-1.5 border-t border-current/10 px-4 py-4">
+            <button
+              type="button"
+              onClick={onOpenPlanModal}
+              className={cn(
+                'flex w-full items-center justify-between rounded-full px-3 py-2 text-xs font-medium transition-colors',
+                isDarkSidebar
+                  ? 'bg-white/8 hover:bg-white/14'
+                  : 'bg-black/[0.04] hover:bg-black/[0.08]'
+              )}
+            >
+              <span>Piano {plan === 'pro' ? 'Pro' : 'Base'}</span>
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase',
+                  plan === 'pro'
+                    ? 'bg-[#FEC502] text-[#111111]'
+                    : 'bg-black/10 text-current dark:bg-white/15'
+                )}
+              >
+                {plan === 'pro' ? 'PRO' : 'BASE'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={onOpenCustomize}
@@ -300,63 +371,204 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="truncate">Cerca nel diario...</span>
             </button>
 
-            {/* Griglia 2 colonne di tutti i moduli attivi */}
-            <div className="space-y-2.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                I tuoi moduli
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {navItems.map((item, idx) => {
-                  const isActive = activeSection === item.id;
-                  const badge = getBadge(item.id);
-                  return (
+            {/* 1. Carosello grande: 3 card verticali (Note · Obiettivi · Calendario) */}
+            {(() => {
+              const primaryIds: SectionId[] = ['appunti', 'kanban', 'calendario'];
+              const primaryItems = primaryIds
+                .map((id) => navItems.find((n) => n.id === id))
+                .filter((n): n is NavItemConfig => Boolean(n));
+              const shopItem = navItems.find((n) => n.id === 'shop');
+              const bubbleItems = navItems.filter(
+                (n) => !primaryIds.includes(n.id) && n.id !== 'shop'
+              );
+
+              return (
+                <>
+                  {primaryItems.length > 0 && (
+                    <div className="space-y-2.5">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                        In primo piano
+                      </div>
+                      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
+                        {primaryItems.map((item, idx) => {
+                          const isActive = !activeCustomSectionId && activeSection === item.id;
+                          const badge = getBadge(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                playSmemoSound('pop');
+                                onSelectSection(item.id);
+                                onCloseMobile();
+                              }}
+                              style={{ animationDelay: `${idx * 40}ms` }}
+                              className={cn(
+                                'smemo-pop-in smemo-spring-card relative flex h-[206px] w-[156px] shrink-0 snap-start flex-col justify-between overflow-hidden p-4 text-left',
+                                isActive
+                                  ? 'rounded-[26px] border border-[#111111]/15 bg-[#FEC502] text-[#111111] shadow-[0_10px_28px_rgba(254,197,2,0.34)]'
+                                  : 'smemo-glass-card !rounded-[26px] text-[var(--smemo-text)]'
+                              )}
+                            >
+                              <div className="flex w-full items-start justify-between">
+                                <ModuleStickerIcon section={item.id} className="h-14 w-14" />
+                                {badge && (
+                                  <ScallopedBadge
+                                    variant={badge.variant}
+                                    size="sm"
+                                    value={badge.text}
+                                    tilt={idx % 2 === 0 ? 'right' : 'left'}
+                                  />
+                                )}
+                              </div>
+                              <div className="space-y-1">
+                                <div className="font-display text-lg uppercase leading-tight">
+                                  {item.shortLabel}
+                                </div>
+                                <p
+                                  className={cn(
+                                    'line-clamp-3 text-[11px] leading-snug',
+                                    isActive
+                                      ? 'text-[#111111]/80'
+                                      : isDarkPage
+                                        ? 'text-zinc-400'
+                                        : 'text-[var(--smemo-text-muted)]'
+                                  )}
+                                >
+                                  {item.tagline}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 2. Bolle circolari per le altre funzioni */}
+                  {bubbleItems.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                        Strumenti rapidi
+                      </div>
+                      <div className="grid grid-cols-3 gap-x-3 gap-y-4">
+                        {bubbleItems.map((item, idx) => {
+                          const isActive = !activeCustomSectionId && activeSection === item.id;
+                          const badge = getBadge(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                playSmemoSound('pop');
+                                onSelectSection(item.id);
+                                onCloseMobile();
+                              }}
+                              style={{ animationDelay: `${idx * 35}ms` }}
+                              className="smemo-pop-in smemo-spring-press flex flex-col items-center gap-2 text-center"
+                            >
+                              <span
+                                className={cn(
+                                  'relative flex h-[68px] w-[68px] items-center justify-center rounded-full transition',
+                                  isActive
+                                    ? 'border border-[#111111]/20 bg-[#FEC502] shadow-[0_8px_20px_rgba(254,197,2,0.34)]'
+                                    : 'smemo-glass-card !rounded-full'
+                                )}
+                              >
+                                <ModuleStickerIcon section={item.id} className="h-9 w-9" />
+                                {badge && (
+                                  <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#111111]/20 bg-[#E75792] px-1 text-[10px] font-bold text-white">
+                                    {badge.text}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="font-display text-[11px] font-bold uppercase tracking-wide text-[var(--smemo-text)]">
+                                {item.shortLabel}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3. Smemo Shop a parte */}
+                  {shopItem && (
                     <button
-                      key={item.id}
                       type="button"
                       onClick={() => {
                         playSmemoSound('pop');
-                        onSelectSection(item.id);
+                        onSelectSection(shopItem.id);
                         onCloseMobile();
                       }}
-                      style={{ animationDelay: `${idx * 30}ms` }}
                       className={cn(
-                        'smemo-pop-in smemo-spring-card relative flex flex-col items-start overflow-hidden p-4 text-left',
-                        isActive
-                          ? 'rounded-[22px] border border-[#111111]/15 bg-[#FEC502] text-[#111111] shadow-[0_8px_22px_rgba(254,197,2,0.28)]'
-                          : 'smemo-glass-card text-[var(--smemo-text)]'
+                        'smemo-spring-card flex w-full items-center justify-between gap-3 p-4 text-left',
+                        !activeCustomSectionId && activeSection === shopItem.id
+                          ? 'rounded-[24px] border border-[#111111]/20 bg-[#FEC502] text-[#111111]'
+                          : 'smemo-glass-card smemo-glass-tint-yellow text-[var(--smemo-text)]'
                       )}
                     >
-                      <div className="flex w-full items-center justify-between">
-                        <ModuleStickerIcon section={item.id} className="h-12 w-12" />
-                        {badge && (
-                          <ScallopedBadge
-                            variant={badge.variant}
-                            size="sm"
-                            value={badge.text}
-                            tilt={idx % 2 === 0 ? 'right' : 'left'}
-                          />
-                        )}
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/15 bg-[#FEC502] text-[#111111]">
+                          <ShoppingBag className="h-6 w-6" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-display text-base uppercase leading-tight">
+                            {shopItem.label}
+                          </div>
+                          <p className="truncate text-xs text-[var(--smemo-text-muted)]">
+                            Store ufficiale smemoranda.it
+                          </p>
+                        </div>
                       </div>
-                      <div className="font-display mt-3 w-full truncate text-[14px] uppercase leading-tight">
-                        {item.shortLabel}
-                      </div>
-                      <p
+                      <span className="shrink-0 rounded-full bg-[#111111] px-3 py-1 text-[10px] font-bold uppercase text-[#FEC502]">
+                        Apri
+                      </span>
+                    </button>
+                  )}
+                </>
+              );
+            })()}
+
+            {customSections.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                  Le tue sezioni
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {customSections.map((cs) => {
+                    const isActive = activeCustomSectionId === cs.id;
+                    return (
+                      <button
+                        key={cs.id}
+                        type="button"
+                        onClick={() => {
+                          playSmemoSound('pop');
+                          onSelectCustomSection(cs.id);
+                          onCloseMobile();
+                        }}
                         className={cn(
-                          'mt-1 line-clamp-2 text-[11px] leading-snug',
+                          'smemo-spring-card flex items-center gap-2.5 p-3.5 text-left',
                           isActive
-                            ? 'text-[#111111]/80'
-                            : isDarkPage
-                              ? 'text-zinc-400'
-                              : 'text-[var(--smemo-text-muted)]'
+                            ? 'rounded-[22px] border border-[#111111]/15 bg-[#FEC502] text-[#111111]'
+                            : 'smemo-glass-card text-[var(--smemo-text)]'
                         )}
                       >
-                        {item.tagline}
-                      </p>
-                    </button>
-                  );
-                })}
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/15 text-lg"
+                          style={{ backgroundColor: cs.accentColor }}
+                        >
+                          {cs.emoji}
+                        </span>
+                        <span className="font-display truncate text-sm uppercase">
+                          {cs.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Selettore Copertina */}
             <div className="space-y-2.5">

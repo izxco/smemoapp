@@ -1,6 +1,8 @@
 import React from 'react';
-import { Coffee, Flame, Sparkles, Timer } from 'lucide-react';
+import { Coffee, Flame, Pause, Play, Sparkles, Timer } from 'lucide-react';
 import { PomodoroWidget } from '@/features/dashboard/PomodoroWidget';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
+import { useSmemoTimer } from '@/core/platform/TimerContext';
 
 const FOCUS_TIPS = [
   {
@@ -24,20 +26,31 @@ const FOCUS_TIPS = [
 ];
 
 export const TimerModule: React.FC = () => {
+  const { running, toggleRunning, formattedTime } = useSmemoTimer();
+
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#111111]/20 bg-[#23B5D7] text-[#111111]">
-          <Timer className="h-5 w-5" />
-        </span>
-        <div>
-          <h1 className="font-display text-2xl uppercase leading-tight text-[var(--smemo-text)]">
-            Smemo Timer · Focus
-          </h1>
-          <p className="text-sm text-[var(--smemo-text-muted)]">
-            Spazio dedicato alla concentrazione con metodo Pomodoro, pause guidate e avviso sonoro.
-          </p>
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/15 bg-[#23B5D7] text-[#111111]">
+            <Timer className="h-5 w-5" />
+          </span>
+          <div>
+            <h1 className="font-display text-2xl uppercase leading-tight text-[var(--smemo-text)]">
+              Smemo Timer · Focus
+            </h1>
+            <p className="text-sm text-[var(--smemo-text-muted)]">
+              Continua a scorrere in alto anche quando cambi sezione, così resti sempre concentrato.
+            </p>
+          </div>
         </div>
+
+        <SectionPrimaryCta
+          label={running ? `In pausa (${formattedTime})` : 'Inizia Focus'}
+          icon={running ? Pause : Play}
+          onClick={toggleRunning}
+          activeSpin={running}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">

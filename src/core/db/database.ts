@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   CalendarEventItem,
+  CustomSectionDoc,
   ExamItem,
   FlashcardItem,
   JournalEntry,
@@ -23,6 +24,7 @@ export class SmemoDB extends Dexie {
   journalEntries!: Table<JournalEntry, string>;
   editions!: Table<SmemoEdition, number>;
   scannedPages!: Table<ScannedPage, string>;
+  customSections!: Table<CustomSectionDoc, string>;
   settings!: Table<SettingEntry, string>;
 
   constructor() {
@@ -69,6 +71,19 @@ export class SmemoDB extends Dexie {
       scannedPages: 'id, date, editionYear, noteId, createdAt',
       settings: 'key',
     });
+    this.version(5).stores({
+      notes: 'id, title, course, pinned, updatedAt',
+      exams: 'id, name, status, examDate, priority, order, updatedAt',
+      whiteboards: 'id, title, course, updatedAt',
+      calendarEvents: 'id, start, category',
+      flashcards: 'id, deck, dueAt, createdAt',
+      quickNotes: 'id, done, createdAt',
+      journalEntries: 'date, mood, updatedAt',
+      editions: 'year, status, updatedAt',
+      scannedPages: 'id, date, editionYear, noteId, createdAt',
+      customSections: 'id, order, updatedAt',
+      settings: 'key',
+    });
   }
 }
 
@@ -98,6 +113,7 @@ export async function exportWorkspaceBackup(options?: {
     journalEntries,
     editions,
     scannedPages,
+    customSections,
     settings,
   ] = await Promise.all([
     db.notes.toArray(),
@@ -109,6 +125,7 @@ export async function exportWorkspaceBackup(options?: {
     db.journalEntries.toArray(),
     db.editions.toArray(),
     includeScans ? db.scannedPages.toArray() : Promise.resolve(undefined),
+    db.customSections.orderBy('order').toArray(),
     db.settings.toArray(),
   ]);
 
@@ -126,6 +143,7 @@ export async function exportWorkspaceBackup(options?: {
       journalEntries,
       editions,
       ...(includeScans ? { scannedPages } : {}),
+      customSections,
       settings,
     },
   };
@@ -148,6 +166,7 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       db.journalEntries,
       db.editions,
       db.scannedPages,
+      db.customSections,
       db.settings,
     ],
     async () => {
@@ -161,6 +180,7 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         db.journalEntries.clear(),
         db.editions.clear(),
         db.scannedPages.clear(),
+        db.customSections.clear(),
         db.settings.clear(),
       ]);
 
@@ -176,6 +196,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       if (payload.data.editions?.length) await db.editions.bulkAdd(payload.data.editions);
       if (payload.data.scannedPages?.length)
         await db.scannedPages.bulkAdd(payload.data.scannedPages);
+      if (payload.data.customSections?.length)
+        await db.customSections.bulkAdd(payload.data.customSections);
       if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
       await db.settings.put({ key: 'seeded', value: 'true' });
     }

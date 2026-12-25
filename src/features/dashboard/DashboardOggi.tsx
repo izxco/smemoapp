@@ -16,7 +16,12 @@ import {
 import { db } from '@/core/db/database';
 import { daysUntil } from '@/shared/lib/utils';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
-import type { ProfilePreset } from '@/shared/data/profiles';
+import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
+import {
+  DEFAULT_HOME_LAYOUT,
+  type HomeLayoutConfig,
+  type HomeWidgetId,
+} from '@/shared/data/plans';
 import { DashboardHero } from './components/DashboardHero';
 import { ModulesCarousel, type FeatureCardItem } from './components/ModulesCarousel';
 import { KpiStatsGrid, type DashboardStats } from './components/KpiStatsGrid';
@@ -28,6 +33,9 @@ interface DashboardOggiProps {
   studentName: string;
   degreeTargetCfu: number;
   profile: ProfilePreset;
+  studentLevel: StudentLevel;
+  homeLayout?: HomeLayoutConfig;
+  hideBranded?: boolean;
   navItems: NavItemConfig[];
   enabledSections: SectionId[];
   onNavigate: (section: SectionId, targetId?: string) => void;
@@ -40,6 +48,9 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
   studentName,
   degreeTargetCfu,
   profile,
+  studentLevel,
+  homeLayout = DEFAULT_HOME_LAYOUT,
+  hideBranded = false,
   navItems,
   enabledSections,
   onNavigate,
@@ -214,7 +225,7 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
       sectionKey: 'archivio',
       isIntro: false,
       title: navMap.get('archivio')?.label ?? 'Smemo Archivio',
-      subtitle: navMap.get('archivio')?.tagline ?? 'Le tue edizioni 2026, 2027, 2028',
+      subtitle: navMap.get('archivio')?.tagline ?? 'Edizioni Smemo 2020–2027',
       description: 'Colleziona e sfoglia ogni anno con copertina, dediche e pagine salvate.',
       metric: `${editions.length || 3} edizioni`,
       engine: 'Smemo Archivio',
@@ -277,43 +288,63 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
     (c) => !c.sectionKey || enabledSections.includes(c.sectionKey)
   );
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <DashboardHero
-        studentName={studentName}
-        profile={profile}
-        onCreateNote={onCreateNote}
-        onOpenCustomize={onOpenCustomize}
-      />
+  const hiddenSet = useMemo(() => new Set<HomeWidgetId>(homeLayout.hidden), [homeLayout.hidden]);
 
-      <KpiStatsGrid
-        stats={stats}
-        degreeTargetCfu={degreeTargetCfu}
-        profile={profile}
-        onNavigate={onNavigate}
-      />
-
-      <ModulesCarousel cards={visibleCards} />
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <PostItBoard quickNotes={quickNotes} />
-          <RecentNotesCard notes={notes} onNavigate={onNavigate} />
-        </div>
-        <div className="space-y-6">
+  const renderWidget = (id: HomeWidgetId) => {
+    if (hiddenSet.has(id)) return null;
+    switch (id) {
+      case 'hero':
+        return (
+          <DashboardHero
+            key="hero"
+            studentName={studentName}
+            profile={profile}
+            onCreateNote={onCreateNote}
+            onOpenCustomize={onOpenCustomize}
+          />
+        );
+      case 'kpis':
+        return (
+          <KpiStatsGrid
+            key="kpis"
+            stats={stats}
+            degreeTargetCfu={degreeTargetCfu}
+            profile={profile}
+            studentLevel={studentLevel}
+            onNavigate={onNavigate}
+          />
+        );
+      case 'carousel':
+        return <ModulesCarousel key="carousel" cards={visibleCards} />;
+      case 'postit':
+        return <PostItBoard key="postit" quickNotes={quickNotes} />;
+      case 'recentNotes':
+        return <RecentNotesCard key="recentNotes" notes={notes} onNavigate={onNavigate} />;
+      case 'upcomingAgenda':
+        return (
           <UpcomingAgendaCard
+            key="upcomingAgenda"
             events={events}
             activeExamsCount={stats.activeExamsCount}
             onNavigate={onNavigate}
           />
-        </div>
-      </div>
+        );
+      case 'branded':
+        if (hideBranded) return null;
+        return (
+          <BrandedContentStrip
+            key="branded"
+            placement="dashboard"
+            title="Collezioni & Partner in evidenza"
+            compact
+          />
+        );
+    }
+  };
 
-      <BrandedContentStrip
-        placement="dashboard"
-        title="Collezioni & Partner in evidenza"
-        compact
-      />
+  return (
+    <div className="mx-auto max-w-5xl space-y-8">
+      {homeLayout.order.map((widgetId) => renderWidget(widgetId))}
     </div>
   );
 };

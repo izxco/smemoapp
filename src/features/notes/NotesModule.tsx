@@ -5,20 +5,24 @@ import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import {
+  ArrowUpDown,
   BookHeart,
+  Check,
   ChevronLeft,
   Download,
-  FilePlus2,
   FileText,
   Pin,
+  Plus,
   ScanLine,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { NotePage, ScannedPage } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import { PageScannerModal } from '@/features/scanner/PageScannerModal';
 import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
 import { DailyJournalCard } from '@/features/dashboard/components/DailyJournalCard';
@@ -48,13 +52,30 @@ function extractPlainText(blocks: unknown[]): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
+function formatRelativeDate(ts: number): string {
+  const d = new Date(ts);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
+  if (diffDays <= 0) return 'Oggi';
+  if (diffDays === 1) return 'Ieri';
+  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+}
+
 interface BlockNotePaneProps {
   note: NotePage;
   isDark: boolean;
   onSaveContent: (id: string, blocksJson: string, plainText: string) => void;
+  onRegisterExporter: (fn: () => Promise<void>) => void;
 }
 
-const BlockNotePane: React.FC<BlockNotePaneProps> = ({ note, isDark, onSaveContent }) => {
+const BlockNotePane: React.FC<BlockNotePaneProps> = ({
+  note,
+  isDark,
+  onSaveContent,
+  onRegisterExporter,
+}) => {
   const initialContent = useMemo(() => {
     try {
       const parsed = JSON.parse(note.blocksJson);
@@ -67,6 +88,19 @@ const BlockNotePane: React.FC<BlockNotePaneProps> = ({ note, isDark, onSaveConte
 
   const editor = useCreateBlockNote({ initialContent });
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    onRegisterExporter(async () => {
+      const md = await editor.blocksToMarkdownLossy(editor.document);
+      const blob = new Blob([`# ${note.title}\n\n${md}`], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${note.title.toLowerCase().replace(/[^a-z0-9]+/gi, '-') || 'appunti'}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }, [editor, note.title, onRegisterExporter]);
 
   useEffect(() => {
     return () => {
@@ -84,39 +118,20 @@ const BlockNotePane: React.FC<BlockNotePaneProps> = ({ note, isDark, onSaveConte
     }, 350);
   };
 
-  const handleExportMarkdown = async () => {
-    const md = await editor.blocksToMarkdownLossy(editor.document);
-    const blob = new Blob([`# ${note.title}\n\n${md}`], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${note.title.toLowerCase().replace(/[^a-z0-9]+/gi, '-') || 'appunti'}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex items-center justify-end gap-2 border-b border-[var(--smemo-border)] px-4 py-2">
-        <span className="text-[11px] font-semibold text-[var(--smemo-text-muted)]">
-          Digita <kbd className="rounded bg-[var(--smemo-surface)] px-1.5 py-0.5 font-bold">/</kbd>{' '}
-          per comandi blocco · Salvataggio automatico locale
-        </span>
-        <button
-          type="button"
-          onClick={handleExportMarkdown}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--smemo-border)] px-2.5 py-1 text-xs font-semibold transition hover:border-[var(--smemo-ink)]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          .md
-        </button>
-      </div>
+    <div className="flex flex-1 flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto py-3">
         <BlockNoteView
           editor={editor}
           theme={isDark ? 'dark' : 'light'}
           onChange={handleChange}
         />
+      </div>
+      <div className="hidden items-center justify-between border-t border-[var(--smemo-border-subtle)] px-5 py-1.5 text-[11px] text-[var(--smemo-text-muted)] sm:flex">
+        <span>
+          Digita <kbd className="rounded bg-black/8 px-1.5 py-0.5 font-bold dark:bg-white/12">/</kbd> per titoli, checklist, tabelle e blocchi
+        </span>
+        <span>Salvataggio automatico locale</span>
       </div>
     </div>
   );
@@ -146,25 +161,55 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   const [subTab, setSubTab] = useState<'pages' | 'journal'>('pages');
   const [filter, setFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'recent' | 'alpha'>('recent');
   const [mobileView, setMobileView] = useState<'list' | 'editor'>(mobileInitialView);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const exporterRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     setMobileView(mobileInitialView);
   }, [mobileInitialView, mobileViewNonce]);
 
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of notes) {
+      if (n.course.trim()) set.add(n.course.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [notes]);
+
+  const pinnedCount = useMemo(() => notes.filter((n) => n.pinned).length, [notes]);
+
   const filteredNotes = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    const sorted = [...notes].sort((a, b) => Number(b.pinned) - Number(a.pinned));
-    if (!q) return sorted;
-    return sorted.filter(
-      (n) =>
-        n.title.toLowerCase().includes(q) ||
-        n.course.toLowerCase().includes(q) ||
-        n.plainText.toLowerCase().includes(q)
-    );
-  }, [notes, filter]);
+    let list = [...notes];
+    if (categoryFilter === 'PINNED') {
+      list = list.filter((n) => n.pinned);
+    } else if (categoryFilter !== 'ALL') {
+      list = list.filter((n) => n.course.trim() === categoryFilter);
+    }
+    if (q) {
+      list = list.filter(
+        (n) =>
+          n.title.toLowerCase().includes(q) ||
+          n.course.toLowerCase().includes(q) ||
+          n.plainText.toLowerCase().includes(q)
+      );
+    }
+    list.sort((a, b) => {
+      if (Number(b.pinned) !== Number(a.pinned)) {
+        return Number(b.pinned) - Number(a.pinned);
+      }
+      if (sortBy === 'alpha') {
+        return (a.title || '').localeCompare(b.title || '');
+      }
+      return b.updatedAt - a.updatedAt;
+    });
+    return list;
+  }, [notes, filter, categoryFilter, sortBy]);
 
   const activeNote =
     notes.find((n) => n.id === selectedNoteId) ?? filteredNotes[0] ?? null;
@@ -174,6 +219,50 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
     [allScans, activeNote]
   );
 
+  useEffect(() => {
+    if (!selectedNoteId && activeNote) {
+      onSelectNoteId(activeNote.id);
+    }
+  }, [selectedNoteId, activeNote, onSelectNoteId]);
+
+  const triggerSavedFlash = () => {
+    setSavedFlash(true);
+    window.setTimeout(() => setSavedFlash(false), 1500);
+  };
+
+  const handleCreate = async () => {
+    const now = Date.now();
+    const defaultCategory =
+      categoryFilter !== 'ALL' && categoryFilter !== 'PINNED' ? categoryFilter : 'Generale';
+    const newNote: NotePage = {
+      id: uid('note'),
+      title: 'Nuova Nota',
+      emoji: EMOJI_CHOICES[Math.floor(Math.random() * EMOJI_CHOICES.length)],
+      course: defaultCategory,
+      blocksJson: JSON.stringify([{ type: 'paragraph', content: '' }]),
+      plainText: '',
+      pinned: categoryFilter === 'PINNED',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await db.notes.add(newNote);
+    onSelectNoteId(newNote.id);
+    setSubTab('pages');
+    setMobileView('editor');
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Eliminare questa pagina di appunti?')) return;
+    const linkedScans = allScans.filter((s) => s.noteId === id);
+    await Promise.all(linkedScans.map((s) => db.scannedPages.update(s.id, { noteId: undefined })));
+    await db.notes.delete(id);
+    if (selectedNoteId === id) {
+      const remaining = notes.filter((n) => n.id !== id);
+      onSelectNoteId(remaining[0]?.id ?? null);
+      setMobileView('list');
+    }
+  };
+
   const handleDeleteScan = async (scanId: string) => {
     if (!window.confirm('Eliminare questa pagina scansionata?')) return;
     playSmemoSound('pop');
@@ -181,93 +270,63 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
     setLightboxScan(null);
   };
 
-  useEffect(() => {
-    if (!selectedNoteId && activeNote) {
-      onSelectNoteId(activeNote.id);
-    }
-  }, [selectedNoteId, activeNote, onSelectNoteId]);
-
-  const handleCreate = async () => {
-    const now = Date.now();
-    const newNote: NotePage = {
-      id: uid('note'),
-      title: 'Nuova Nota',
-      emoji: EMOJI_CHOICES[Math.floor(Math.random() * EMOJI_CHOICES.length)],
-      course: 'Generale',
-      blocksJson: JSON.stringify([
-        { type: 'paragraph', content: '' },
-      ]),
-      plainText: '',
-      pinned: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await db.notes.add(newNote);
-    onSelectNoteId(newNote.id);
-    setMobileView('editor');
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Eliminare questa pagina di appunti?')) return;
-    // Mantiene le eventuali scansioni archiviate in Smemo Archivio scollegando noteId
-    const linkedScans = allScans.filter((s) => s.noteId === id);
-    await Promise.all(linkedScans.map((s) => db.scannedPages.update(s.id, { noteId: undefined })));
-    await db.notes.delete(id);
-    if (selectedNoteId === id) {
-      const remaining = notes.filter((n) => n.id !== id);
-      onSelectNoteId(remaining[0]?.id ?? null);
-    }
-  };
-
   const handleSaveContent = async (id: string, blocksJson: string, plainText: string) => {
     await db.notes.update(id, { blocksJson, plainText, updatedAt: Date.now() });
+    triggerSavedFlash();
   };
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-3 pb-8 lg:h-[calc(100dvh-115px)] lg:pb-0">
-      {/* Switch sotto-sezioni Smemo Note: Pagine | Journaling */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Sotto-sezioni Smemo Note"
-          className="smemo-glass-card inline-flex items-center gap-1 !rounded-full p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'pages'}
-            onClick={() => {
-              playSmemoSound('pop');
-              setSubTab('pages');
-            }}
-            className={cn(
-              'smemo-spring-press inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold uppercase transition-colors',
-              subTab === 'pages'
-                ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
-                : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
-            )}
+      {/* Barra superiore unica e coerente: CTA primaria a sinistra + switch Pagine | Journaling */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SectionPrimaryCta
+            label="Nuova Nota"
+            icon={Plus}
+            onClick={() => void handleCreate()}
+          />
+          <div
+            role="tablist"
+            aria-label="Sotto-sezioni Smemo Note"
+            className="smemo-glass-card inline-flex items-center gap-1 !rounded-full p-1"
           >
-            <FileText className="h-3.5 w-3.5" />
-            <span>Pagine ({notes.length})</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'journal'}
-            onClick={() => {
-              playSmemoSound('pop');
-              setSubTab('journal');
-            }}
-            className={cn(
-              'smemo-spring-press inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold uppercase transition-colors',
-              subTab === 'journal'
-                ? 'bg-[#E75792] text-white'
-                : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
-            )}
-          >
-            <BookHeart className="h-3.5 w-3.5" />
-            <span>Journaling ({journalCount})</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'pages'}
+              onClick={() => {
+                playSmemoSound('pop');
+                setSubTab('pages');
+              }}
+              className={cn(
+                'smemo-spring-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase transition-colors',
+                subTab === 'pages'
+                  ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
+                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+              )}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Pagine ({notes.length})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'journal'}
+              onClick={() => {
+                playSmemoSound('pop');
+                setSubTab('journal');
+              }}
+              className={cn(
+                'smemo-spring-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase transition-colors',
+                subTab === 'journal'
+                  ? 'bg-[#E75792] text-white'
+                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
+              )}
+            >
+              <BookHeart className="h-3.5 w-3.5" />
+              <span>Journaling ({journalCount})</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -277,262 +336,385 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
         </div>
       ) : (
         <div className="flex min-h-[calc(100dvh-225px)] flex-1 flex-col gap-3 lg:min-h-0 lg:flex-row lg:gap-4">
-      {/* Colonna lista pagine (su mobile è la vista di default quando si apre Note) */}
-      <div
-        className={cn(
-          'smemo-glass-card w-full shrink-0 flex-col lg:flex lg:w-72',
-          mobileView === 'list' ? 'flex min-h-[calc(100dvh-190px)] lg:min-h-0' : 'hidden'
-        )}
-      >
-        <div className="border-b border-[var(--smemo-border)] p-4">
-          <div className="flex items-center justify-between">
-            <h1 className="font-display text-base uppercase text-[var(--smemo-text)]">SMEMO NOTE</h1>
-            <button
-              type="button"
-              onClick={handleCreate}
-              className="smemo-pop-btn inline-flex items-center gap-1 bg-[#FEC502] px-2.5 py-1.5 text-xs font-bold text-[#111111]"
-            >
-              <FilePlus2 className="h-3.5 w-3.5" />
-              Nuova
-            </button>
-          </div>
-          <div className="mt-3 flex items-center gap-2 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-2.5 py-1.5">
-            <Search className="h-3.5 w-3.5 text-[var(--smemo-text-muted)]" />
-            <input
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder="Filtra pagine..."
-              className="w-full bg-transparent text-xs outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 space-y-1 overflow-y-auto p-2">
-          {filteredNotes.map((n) => {
-            const isSelected = activeNote?.id === n.id;
-            return (
-              <div
-                key={n.id}
-                onClick={() => {
-                  onSelectNoteId(n.id);
-                  setMobileView('editor');
-                }}
-                className={cn(
-                  'group flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 transition',
-                  isSelected
-                    ? 'bg-[#FEC502] text-[#111111]'
-                    : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                )}
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="text-lg">{n.emoji}</span>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold">{n.title || 'Senza titolo'}</div>
-                    <div
-                      className={cn(
-                        'truncate text-[11px]',
-                        isSelected ? 'text-[#080808]/75' : 'text-[var(--smemo-text-muted)]'
-                      )}
-                    >
-                      {n.course}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {n.pinned && (
-                    <Pin className={cn('h-3.5 w-3.5', isSelected ? 'text-[#080808]' : 'text-[#E75792]')} />
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDelete(n.id);
-                    }}
-                    className={cn(
-                      'rounded p-1 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100',
-                      isSelected ? 'hover:bg-black/15' : 'hover:bg-[#DA2222]/10 hover:text-[#DA2222]'
-                    )}
-                    title="Elimina pagina"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-          {filteredNotes.length === 0 && (
-            <div className="p-6 text-center text-xs text-[var(--smemo-text-muted)]">
-              Nessuna pagina. Clicca <strong>Nuova</strong> per iniziare!
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Area Editor */}
-      <div
-        className={cn(
-          'smemo-glass-card min-h-[420px] flex-1 flex-col overflow-hidden lg:flex',
-          mobileView === 'editor' ? 'flex' : 'hidden'
-        )}
-      >
-        {activeNote ? (
-          <>
-            {/* Barra Back mobile nativa per tornare alla lista pagine */}
-            <div className="flex items-center justify-between border-b border-[var(--smemo-border-subtle)] px-3 py-2 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setMobileView('list')}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[var(--smemo-text)] hover:bg-black/5 dark:hover:bg-white/10"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Tutte le pagine ({notes.length})</span>
-              </button>
-            </div>
-            <div className="border-b border-[var(--smemo-border)] px-4 py-4 sm:px-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextIdx =
-                        (EMOJI_CHOICES.indexOf(activeNote.emoji) + 1) % EMOJI_CHOICES.length;
-                      db.notes.update(activeNote.id, { emoji: EMOJI_CHOICES[nextIdx] });
-                    }}
-                    className="rounded-xl border border-[var(--smemo-border)] bg-[var(--smemo-surface)] px-2.5 py-1.5 text-2xl transition hover:scale-105"
-                    title="Cambia icona pagina"
-                  >
-                    {activeNote.emoji}
-                  </button>
+          {/* Colonna lista pagine riorganizzata (ricerca + filtri + ordinamento + anteprime) */}
+          <aside
+            className={cn(
+              'smemo-glass-card w-full shrink-0 flex-col overflow-hidden lg:flex lg:w-80',
+              mobileView === 'list' ? 'flex min-h-[calc(100dvh-215px)] lg:min-h-0' : 'hidden'
+            )}
+          >
+            <div className="space-y-2.5 border-b border-[var(--smemo-border-subtle)] p-3.5">
+              <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--smemo-border)] bg-white/55 px-3 py-1.5 backdrop-blur-sm dark:bg-white/[0.06]">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[var(--smemo-text-muted)]" />
                   <input
-                    value={activeNote.course}
-                    onChange={(e) =>
-                      db.notes.update(activeNote.id, {
-                        course: e.target.value,
-                        updatedAt: Date.now(),
-                      })
-                    }
-                    placeholder="Categoria / Corso..."
-                    className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--smemo-text)] outline-none focus:border-[var(--smemo-ink)]"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder="Cerca titolo o testo..."
+                    className="w-full bg-transparent text-xs font-medium outline-none"
                   />
+                  {filter && (
+                    <button
+                      type="button"
+                      onClick={() => setFilter('')}
+                      aria-label="Pulisci ricerca"
+                      className="text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSmemoSound('pop');
+                    setSortBy((s) => (s === 'recent' ? 'alpha' : 'recent'));
+                  }}
+                  title={sortBy === 'recent' ? 'Ordina A–Z' : 'Ordina per recenti'}
+                  aria-label="Cambia ordinamento"
+                  className="smemo-spring-press flex h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 text-[10px] font-bold uppercase text-[var(--smemo-text-muted)] hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)] dark:bg-white/[0.06]"
+                >
+                  <ArrowUpDown className="h-3 w-3" />
+                  <span>{sortBy === 'recent' ? 'Rec' : 'A–Z'}</span>
+                </button>
+              </div>
+
+              {/* Chip filtro rapido */}
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('ALL')}
+                  className={cn(
+                    'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase transition',
+                    categoryFilter === 'ALL'
+                      ? 'border-[#111111] bg-[#111111] text-[#FEC502] dark:border-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
+                      : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
+                  )}
+                >
+                  Tutte ({notes.length})
+                </button>
+                {pinnedCount > 0 && (
                   <button
                     type="button"
+                    onClick={() => setCategoryFilter('PINNED')}
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase transition',
+                      categoryFilter === 'PINNED'
+                        ? 'border-[#E75792] bg-[#E75792] text-white'
+                        : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
+                    )}
+                  >
+                    <Pin className="h-2.5 w-2.5" />
+                    <span>Fissate ({pinnedCount})</span>
+                  </button>
+                )}
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={cn(
+                      'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition',
+                      categoryFilter === cat
+                        ? 'border-[#23B5D7] bg-[#23B5D7] text-[#111111]'
+                        : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
+                    )}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
+              {filteredNotes.map((n) => {
+                const isSelected = activeNote?.id === n.id;
+                return (
+                  <div
+                    key={n.id}
                     onClick={() => {
                       playSmemoSound('pop');
-                      setScannerOpen(true);
+                      onSelectNoteId(n.id);
+                      setMobileView('editor');
                     }}
-                    className="smemo-spring-press inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-[#23B5D7] px-3 py-1.5 text-xs font-bold text-[#111111] transition hover:opacity-90"
-                    title="Scansiona una pagina cartacea e allegala a questa nota"
-                  >
-                    <ScanLine className="h-3.5 w-3.5" />
-                    <span>Scansiona pagina</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      db.notes.update(activeNote.id, { pinned: !activeNote.pinned })
-                    }
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition',
-                      activeNote.pinned
-                        ? 'border-[#080808] bg-[#FEC502] text-[#080808]'
-                        : 'border-[var(--smemo-border)] text-[var(--smemo-text-muted)] hover:border-[var(--smemo-border-strong)]'
+                      'smemo-spring-card group cursor-pointer rounded-2xl border p-3 transition',
+                      isSelected
+                        ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111] shadow-[0_6px_18px_rgba(254,197,2,0.28)]'
+                        : 'border-[var(--smemo-border-subtle)] bg-white/45 hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04]'
                     )}
                   >
-                    <Pin className="h-3.5 w-3.5" />
-                    {activeNote.pinned ? 'Fissata' : 'Fissa in cima'}
-                  </button>
-                </div>
-              </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="shrink-0 text-lg leading-none">{n.emoji}</span>
+                        <span className="truncate text-sm font-bold leading-tight">
+                          {n.title || 'Senza titolo'}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {n.pinned && (
+                          <Pin
+                            className={cn(
+                              'h-3 w-3',
+                              isSelected ? 'text-[#111111]' : 'text-[#E75792]'
+                            )}
+                          />
+                        )}
+                        <span
+                          className={cn(
+                            'text-[10px] font-semibold',
+                            isSelected ? 'text-[#111111]/70' : 'text-[var(--smemo-text-muted)]'
+                          )}
+                        >
+                          {formatRelativeDate(n.updatedAt)}
+                        </span>
+                      </div>
+                    </div>
 
-              <input
-                value={activeNote.title}
-                onChange={(e) =>
-                  db.notes.update(activeNote.id, {
-                    title: e.target.value,
-                    updatedAt: Date.now(),
-                  })
-                }
-                placeholder="Titolo pagina..."
-                className="mt-3 w-full bg-transparent text-2xl font-extrabold tracking-tight outline-none sm:text-3xl"
-              />
-
-              {/* Strip miniature pagine cartacee scansionate allegate alla nota */}
-              {activeNoteScans.length > 0 && (
-                <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                    Scansioni ({activeNoteScans.length}):
-                  </span>
-                  {activeNoteScans.map((scan) => (
-                    <button
-                      key={scan.id}
-                      type="button"
-                      onClick={() => {
-                        playSmemoSound('pop');
-                        setLightboxScan(scan);
-                      }}
-                      className="smemo-spring-press group relative h-12 w-10 shrink-0 overflow-hidden rounded border border-[var(--smemo-border-strong)] bg-white shadow-2xs hover:border-[#FEC502]"
-                      title={scan.title}
+                    <p
+                      className={cn(
+                        'mt-1 line-clamp-1 pl-7 text-[11px]',
+                        isSelected ? 'text-[#111111]/75' : 'text-[var(--smemo-text-muted)]'
+                      )}
                     >
-                      <img
-                        src={scan.dataUrl}
-                        alt={scan.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setScannerOpen(true)}
-                    className="smemo-spring-press flex h-12 w-10 shrink-0 items-center justify-center rounded border border-dashed border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] text-[var(--smemo-text-muted)] hover:border-[#23B5D7] hover:text-[#23B5D7]"
-                    title="Aggiungi un'altra scansione"
-                    aria-label="Aggiungi scansione"
-                  >
-                    <ScanLine className="h-4 w-4" />
-                  </button>
+                      {n.plainText || 'Pagina vuota · tocca per scrivere'}
+                    </p>
+
+                    <div className="mt-1.5 flex items-center justify-between pl-7">
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          isSelected
+                            ? 'bg-black/10 text-[#111111]'
+                            : 'bg-black/[0.05] text-[var(--smemo-text-muted)] dark:bg-white/10'
+                        )}
+                      >
+                        {n.course || 'Generale'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDelete(n.id);
+                        }}
+                        className={cn(
+                          'rounded-full p-1 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100',
+                          isSelected ? 'hover:bg-black/15' : 'hover:bg-[#DA2222]/10 hover:text-[#DA2222]'
+                        )}
+                        title="Elimina pagina"
+                        aria-label="Elimina pagina"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredNotes.length === 0 && (
+                <div className="p-6 text-center text-xs text-[var(--smemo-text-muted)]">
+                  Nessuna pagina trovata. Usa <strong>Nuova Nota</strong> in alto a sinistra per iniziare!
                 </div>
               )}
             </div>
+          </aside>
 
-            <BlockNotePane
-              key={activeNote.id}
-              note={activeNote}
-              isDark={isDark}
-              onSaveContent={handleSaveContent}
-            />
-          </>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <p className="font-display text-xl uppercase text-[var(--smemo-text)]">SMEMO NOTE</p>
-            <p className="text-sm text-[var(--smemo-text-muted)]">
-              Crea la tua prima nota a blocchi con checklist, titoli e export Markdown!
-            </p>
-            <button
-              type="button"
-              onClick={handleCreate}
-              className="smemo-pop-btn bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#080808]"
-            >
-              Crea Pagina
-            </button>
+          {/* Area Editor pulita e focalizzata */}
+          <div
+            className={cn(
+              'smemo-glass-card min-h-[420px] flex-1 flex-col overflow-hidden lg:flex',
+              mobileView === 'editor' ? 'flex' : 'hidden'
+            )}
+          >
+            {activeNote ? (
+              <>
+                {/* Header compatto: Back mobile + emoji/categoria + azioni unificate su una sola riga */}
+                <div className="space-y-3 border-b border-[var(--smemo-border-subtle)] px-4 py-3.5 sm:px-6">
+                  <div className="flex flex-nowrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMobileView('list')}
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 text-xs font-semibold text-[var(--smemo-text)] lg:hidden dark:bg-white/[0.06]"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <span>Lista</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSmemoSound('pop');
+                          const nextIdx =
+                            (EMOJI_CHOICES.indexOf(activeNote.emoji) + 1) % EMOJI_CHOICES.length;
+                          void db.notes.update(activeNote.id, { emoji: EMOJI_CHOICES[nextIdx] });
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--smemo-border)] bg-white/60 text-xl transition hover:scale-105 dark:bg-white/[0.06]"
+                        title="Cambia icona pagina"
+                      >
+                        {activeNote.emoji}
+                      </button>
+
+                      <input
+                        value={activeNote.course}
+                        onChange={(e) =>
+                          void db.notes.update(activeNote.id, {
+                            course: e.target.value,
+                            updatedAt: Date.now(),
+                          })
+                        }
+                        placeholder="Categoria..."
+                        className="w-24 min-w-0 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 py-1 text-xs font-semibold text-[var(--smemo-text)] outline-none focus:border-[var(--smemo-ink)] sm:w-28 xl:w-36 dark:bg-white/[0.06]"
+                      />
+
+                      {savedFlash && (
+                        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 xl:inline-flex dark:text-emerald-300">
+                          <Check className="h-3 w-3" />
+                          Salvato
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSmemoSound('pop');
+                          setScannerOpen(true);
+                        }}
+                        className="smemo-spring-press inline-flex h-8 items-center gap-1.5 rounded-full border border-[#111111]/15 bg-[#23B5D7] px-2.5 text-xs font-bold text-[#111111] xl:px-3"
+                        title="Scansiona una pagina cartacea e allegala a questa nota"
+                        aria-label="Scansiona pagina cartacea"
+                      >
+                        <ScanLine className="h-3.5 w-3.5" />
+                        <span className="hidden xl:inline">Scansiona</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSmemoSound('pop');
+                          void db.notes.update(activeNote.id, { pinned: !activeNote.pinned });
+                        }}
+                        className={cn(
+                          'smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border transition',
+                          activeNote.pinned
+                            ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111]'
+                            : 'border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] dark:bg-white/[0.06]'
+                        )}
+                        title={activeNote.pinned ? 'Rimuovi dai fissati' : 'Fissa in cima'}
+                        aria-label="Fissa nota"
+                      >
+                        <Pin className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void exporterRef.current?.()}
+                        className="smemo-spring-press flex h-8 items-center gap-1 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 text-[11px] font-bold text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)] dark:bg-white/[0.06]"
+                        title="Esporta Markdown (.md)"
+                        aria-label="Esporta Markdown"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span className="hidden xl:inline">.md</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(activeNote.id)}
+                        className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] hover:border-[#DA2222] hover:text-[#DA2222] dark:bg-white/[0.06]"
+                        title="Elimina nota"
+                        aria-label="Elimina nota"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <input
+                    value={activeNote.title}
+                    onChange={(e) =>
+                      void db.notes.update(activeNote.id, {
+                        title: e.target.value,
+                        updatedAt: Date.now(),
+                      })
+                    }
+                    placeholder="Titolo pagina..."
+                    className="font-display w-full bg-transparent text-2xl font-bold tracking-tight outline-none sm:text-3xl"
+                  />
+
+                  {activeNoteScans.length > 0 && (
+                    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                        Scansioni ({activeNoteScans.length}):
+                      </span>
+                      {activeNoteScans.map((scan) => (
+                        <button
+                          key={scan.id}
+                          type="button"
+                          onClick={() => {
+                            playSmemoSound('pop');
+                            setLightboxScan(scan);
+                          }}
+                          className="smemo-spring-press relative h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-[var(--smemo-border-strong)] bg-white shadow-2xs hover:border-[#FEC502]"
+                          title={scan.title}
+                        >
+                          <img
+                            src={scan.dataUrl}
+                            alt={scan.title}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setScannerOpen(true)}
+                        className="smemo-spring-press flex h-12 w-10 shrink-0 items-center justify-center rounded-lg border border-dashed border-[var(--smemo-border-strong)] bg-white/40 text-[var(--smemo-text-muted)] hover:border-[#23B5D7] hover:text-[#23B5D7]"
+                        title="Aggiungi un'altra scansione"
+                        aria-label="Aggiungi scansione"
+                      >
+                        <ScanLine className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <BlockNotePane
+                  key={activeNote.id}
+                  note={activeNote}
+                  isDark={isDark}
+                  onSaveContent={handleSaveContent}
+                  onRegisterExporter={(fn) => {
+                    exporterRef.current = fn;
+                  }}
+                />
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+                <p className="font-display text-xl uppercase text-[var(--smemo-text)]">
+                  Seleziona o crea una nota
+                </p>
+                <p className="text-sm text-[var(--smemo-text-muted)]">
+                  Usa il pulsante <strong>Nuova Nota</strong> in alto a sinistra per scrivere con blocchi, checklist ed export Markdown.
+                </p>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <PageScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        defaultEditionYear={activeEditionYear}
-        noteId={activeNote?.id}
-        defaultTitle={activeNote?.title ? `Scansione · ${activeNote.title}` : ''}
-      />
+          <PageScannerModal
+            open={scannerOpen}
+            onClose={() => setScannerOpen(false)}
+            defaultEditionYear={activeEditionYear}
+            noteId={activeNote?.id}
+            defaultTitle={activeNote?.title ? `Scansione · ${activeNote.title}` : ''}
+          />
 
-      <ScanLightboxModal
-        scan={lightboxScan}
-        onClose={() => setLightboxScan(null)}
-        onDelete={handleDeleteScan}
-      />
+          <ScanLightboxModal
+            scan={lightboxScan}
+            onClose={() => setLightboxScan(null)}
+            onDelete={handleDeleteScan}
+          />
         </div>
       )}
     </div>

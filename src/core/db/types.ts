@@ -118,6 +118,24 @@ export interface ScannedPage {
   createdAt: number;
 }
 
+export interface CustomSectionChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface CustomSectionDoc {
+  id: string;
+  title: string;
+  emoji: string;
+  accentColor: string;
+  notesText: string;
+  checklistJson: string; // JSON di CustomSectionChecklistItem[]
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface SmemoBackupPayload {
   app: 'SMEMO';
   schemaVersion: 1;
@@ -132,6 +150,7 @@ export interface SmemoBackupPayload {
     journalEntries?: JournalEntry[];
     editions?: SmemoEdition[];
     scannedPages?: ScannedPage[];
+    customSections?: CustomSectionDoc[];
     settings: SettingEntry[];
   };
 }

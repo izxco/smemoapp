@@ -30,10 +30,11 @@ import {
 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
-import type { ProfilePresetId } from '@/shared/data/profiles';
+import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy, getLibrettoCopy } from '@/shared/data/profileCopy';
 import { cn, uid } from '@/shared/lib/utils';
 import { calculateLibrettoMetrics, clampNumber } from './librettoMetrics';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 
 const columnHelper = createColumnHelper<ExamItem>();
 
@@ -47,14 +48,20 @@ const STATUS_STYLE: Record<ExamStatus, string> = {
 interface LibrettoModuleProps {
   degreeTargetCfu: number;
   profileId: ProfilePresetId;
+  studentLevel: StudentLevel;
 }
 
 export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
   degreeTargetCfu,
   profileId,
+  studentLevel,
 }) => {
-  const copy = useMemo(() => getLibrettoCopy(profileId), [profileId]);
-  const kanbanCopy = useMemo(() => getKanbanCopy(profileId), [profileId]);
+  const copy = useMemo(() => getLibrettoCopy(profileId, studentLevel), [profileId, studentLevel]);
+  const kanbanCopy = useMemo(
+    () => getKanbanCopy(profileId, studentLevel),
+    [profileId, studentLevel]
+  );
+  const isSuperiori = profileId === 'studente' && studentLevel === 'superiori';
 
   const exams = useLiveQuery(() => db.exams.toArray(), []) ?? [];
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -138,7 +145,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
         },
       }),
       columnHelper.accessor('grade', {
-        header: copy.showCfu || profileId === 'superiori' ? 'Voto' : 'Punteggio',
+        header: copy.showCfu || isSuperiori ? 'Voto' : 'Punteggio',
         cell: (info) => {
           const ex = info.row.original;
           return (
@@ -200,7 +207,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
     ];
     return baseCols;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [copy, kanbanCopy, profileId]);
+  }, [copy, kanbanCopy, isSuperiori]);
 
   const table = useReactTable({
     data: exams,
@@ -222,7 +229,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
       name: quickName.trim(),
       professor: '',
       cfu: copy.showCfu ? clampNumber(Number(quickCfu) || 6, 1, 30) : 1,
-      semester: copy.showCfu ? 'Libretto' : profileId === 'superiori' ? 'Anno scolastico' : 'Obiettivi',
+      semester: copy.showCfu ? 'Libretto' : isSuperiori ? 'Anno scolastico' : 'Obiettivi',
       status: 'passed',
       grade: g,
       cumLaude: copy.showLaude && g === 30 && quickLaude,
@@ -239,9 +246,20 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
-      <div>
-        <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">{copy.title}</h1>
-        <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
+      <div className="flex flex-col items-start gap-3">
+        <div>
+          <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">{copy.title}</h1>
+          <p className="text-sm text-[var(--smemo-text-muted)]">{copy.subtitle}</p>
+        </div>
+        <SectionPrimaryCta
+          label={copy.quickAddButton}
+          icon={Plus}
+          onClick={() => {
+            const el = document.getElementById('smemo-libretto-quick-add');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el?.querySelector('input')?.focus();
+          }}
+        />
       </div>
 
       {/* KPI */}
@@ -401,6 +419,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
 
         {/* Form rapido */}
         <form
+          id="smemo-libretto-quick-add"
           onSubmit={handleQuickAddPassed}
           className="smemo-glass-card flex flex-col justify-between p-5"
         >
@@ -429,7 +448,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
               )}
               <label className="space-y-1 text-xs font-extrabold uppercase">
                 <span>
-                  {copy.showCfu || profileId === 'superiori' ? 'Voto' : 'Punteggio'} ({copy.gradeMin}
+                  {copy.showCfu || isSuperiori ? 'Voto' : 'Punteggio'} ({copy.gradeMin}
                   –{copy.gradeMax})
                 </span>
                 <input

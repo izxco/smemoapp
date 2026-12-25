@@ -6,6 +6,7 @@ import { PenTool, Plus, Trash2 } from 'lucide-react';
 import { db } from '@/core/db/database';
 import type { WhiteboardDoc } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 
 interface WhiteboardModuleProps {
   selectedBoardId: string | null;
@@ -97,7 +98,7 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3">
         <div>
           <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">
             SMEMO LAVAGNA · DISEGNO & MAPPE
@@ -107,14 +108,11 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
+        <SectionPrimaryCta
+          label="Nuova Lavagna"
+          icon={Plus}
           onClick={handleCreateBoard}
-          className="smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-4 py-2 text-sm font-extrabold text-[#080808]"
-        >
-          <Plus className="h-4 w-4" />
-          Nuova Lavagna
-        </button>
+        />
       </div>
 
       {/* Tabs delle lavagne */}

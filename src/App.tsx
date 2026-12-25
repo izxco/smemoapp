@@ -6,9 +6,21 @@ import { ensureInitialized } from '@/core/db/seed';
 import type { SmemoThemeId } from '@/shared/data/brandCopy';
 import {
   getProfilePreset,
+  getStudentLevel,
   parseEnabledSections,
   type ProfilePresetId,
+  type StudentLevel,
 } from '@/shared/data/profiles';
+import {
+  hasFeature,
+  parseFontPreset,
+  parseHomeLayout,
+  parsePlanTier,
+  type FeatureFlagKey,
+  type FontPresetId,
+  type HomeLayoutConfig,
+  type PlanTier,
+} from '@/shared/data/plans';
 import { NAV_ITEMS, type NavItemConfig, type SectionId } from '@/shared/types/navigation';
 import { uid } from '@/shared/lib/utils';
 import {
@@ -32,6 +44,9 @@ import { ProfileOnboardingModal } from '@/shared/components/layout/ProfileOnboar
 import { CommandPalette } from '@/features/search/CommandPalette';
 import { DashboardOggi } from '@/features/dashboard/DashboardOggi';
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary';
+import { PlanUpgradeModal } from '@/shared/components/common/PlanUpgradeModal';
+import { CustomSectionModule } from '@/features/custom/CustomSectionModule';
+import { TimerProvider } from '@/core/platform/TimerContext';
 import { useKeyboardOpen } from '@/core/platform/useMobileViewport';
 
 const NotesModule = lazy(() =>
@@ -86,12 +101,15 @@ export function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [activeSection, setActiveSection] = useState<SectionId>('oggi');
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [activeCustomSectionId, setActiveCustomSectionId] = useState<string | null>(null);
   const [mobileNotesView, setMobileNotesView] = useState<'list' | 'editor'>('list');
   const [mobileNotesNonce, setMobileNotesNonce] = useState(0);
   const [selectedBoardId, setSelectedBoardId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [planModalFeature, setPlanModalFeature] = useState<FeatureFlagKey | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const keyboardOpen = useKeyboardOpen();
@@ -110,10 +128,30 @@ export function App() {
   }, []);
 
   const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const customSections = useLiveQuery(() => db.customSections.orderBy('order').toArray(), []) ?? [];
   const theme = (settings.find((s) => s.key === 'theme')?.value as SmemoThemeId) || 'classic';
-  const profileId = settings.find((s) => s.key === 'profileId')?.value as ProfilePresetId | undefined;
-  const profile = useMemo(() => getProfilePreset(profileId), [profileId]);
+  const rawProfileId = settings.find((s) => s.key === 'profileId')?.value;
+  const studentLevel = getStudentLevel(settings.find((s) => s.key === 'studentLevel')?.value);
+  const profile = useMemo(
+    () => getProfilePreset(rawProfileId, studentLevel),
+    [rawProfileId, studentLevel]
+  );
+  const planTier = parsePlanTier(settings.find((s) => s.key === 'planTier')?.value);
+  const rawHideBranded = settings.find((s) => s.key === 'hideBranded')?.value === 'true';
+  const hideBranded = hasFeature(planTier, 'hide_branded_content') && rawHideBranded;
+  const fontPreset = parseFontPreset(
+    settings.find((s) => s.key === 'fontPreset')?.value,
+    planTier
+  );
+  const rawHomeLayout = parseHomeLayout(settings.find((s) => s.key === 'homeLayout')?.value);
+  const homeLayout: HomeLayoutConfig = hasFeature(planTier, 'custom_home_layout')
+    ? rawHomeLayout
+    : parseHomeLayout(undefined);
   const onboardingDone = settings.find((s) => s.key === 'onboardingDone')?.value === 'true';
+  const activeCustomSection = useMemo(
+    () => customSections.find((cs) => cs.id === activeCustomSectionId) ?? null,
+    [customSections, activeCustomSectionId]
+  );
 
   const enabledSections = useMemo(
     () =>
@@ -149,6 +187,10 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-font', fontPreset);
+  }, [fontPreset]);
+
+  useEffect(() => {
     setSmemoSoundEnabledCache(soundEnabled);
   }, [soundEnabled]);
 
@@ -177,8 +219,17 @@ export function App() {
     await setSetting('theme', next);
   };
 
+  const handleChangePlan = async (next: PlanTier) => {
+    await setSetting('planTier', next);
+  };
+
+  const handleRequestUpgrade = (feature: FeatureFlagKey) => {
+    setPlanModalFeature(feature);
+    setPlanModalOpen(true);
+  };
+
   const handleQuickSwitchProfile = async (nextId: ProfilePresetId) => {
-    const nextPreset = getProfilePreset(nextId);
+    const nextPreset = getProfilePreset(nextId, studentLevel);
     await Promise.all([
       setSetting('profileId', nextPreset.id),
       setSetting('enabledSections', JSON.stringify(nextPreset.defaultSections)),
@@ -187,23 +238,36 @@ export function App() {
     ]);
   };
 
+  const handleSwitchStudentLevel = async (nextLevel: StudentLevel) => {
+    await setSetting('studentLevel', nextLevel);
+  };
+
   const handleCompleteOnboarding = async (config: {
     profileId: ProfilePresetId;
+    studentLevel: StudentLevel;
     userName: string;
     theme: SmemoThemeId;
     enabledSections: SectionId[];
+    hideBranded: boolean;
+    fontPreset: FontPresetId;
+    homeLayout: HomeLayoutConfig;
   }) => {
     await Promise.all([
       setSetting('profileId', config.profileId),
+      setSetting('studentLevel', config.studentLevel),
       setSetting('studentName', config.userName),
       setSetting('theme', config.theme),
       setSetting('enabledSections', JSON.stringify(config.enabledSections)),
+      setSetting('hideBranded', String(config.hideBranded)),
+      setSetting('fontPreset', config.fontPreset),
+      setSetting('homeLayout', JSON.stringify(config.homeLayout)),
       setSetting('onboardingDone', 'true'),
     ]);
     setCustomizeOpen(false);
   };
 
   const handleNavigate = (section: SectionId, targetId?: string) => {
+    setActiveCustomSectionId(null);
     setActiveSection(section);
     if (section === 'appunti') {
       if (targetId) {
@@ -274,6 +338,7 @@ export function App() {
   }
 
   return (
+    <TimerProvider>
     <div className="smemo-grid-bg flex h-[100dvh] flex-col overflow-hidden text-[var(--smemo-text)]">
       <GlobalClickStarburst />
       {showIntro && <DiaryIntroAnimation onFinish={() => setShowIntro(false)} />}
@@ -282,8 +347,16 @@ export function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
           activeSection={activeSection}
+          activeCustomSectionId={activeCustomSectionId}
+          customSections={customSections}
+          plan={planTier}
           navItems={visibleNavItems}
           onSelectSection={(sec) => handleNavigate(sec)}
+          onSelectCustomSection={(id) => setActiveCustomSectionId(id)}
+          onOpenPlanModal={() => {
+            setPlanModalFeature(null);
+            setPlanModalOpen(true);
+          }}
           theme={theme}
           onChangeTheme={handleChangeTheme}
           onOpenSearch={() => setSearchOpen(true)}
@@ -309,13 +382,23 @@ export function App() {
 
           <TopHeader
             activeSection={activeSection}
+            activeCustomTitle={activeCustomSection?.title ?? null}
+            activeCustomEmoji={activeCustomSection?.emoji ?? null}
             navItems={visibleNavItems}
             isDark={isDark}
             profile={profile}
+            studentLevel={studentLevel}
+            plan={planTier}
             soundEnabled={soundEnabled}
             onToggleSound={handleToggleSound}
             onSelectHome={() => handleNavigate('oggi')}
+            onOpenTimer={() => handleNavigate('timer')}
             onQuickSwitchProfile={handleQuickSwitchProfile}
+            onSwitchStudentLevel={handleSwitchStudentLevel}
+            onOpenPlanModal={() => {
+              setPlanModalFeature(null);
+              setPlanModalOpen(true);
+            }}
             onOpenCustomize={() => setCustomizeOpen(true)}
             onOpenSearch={() => setSearchOpen(true)}
           />
@@ -343,11 +426,24 @@ export function App() {
           >
             <ErrorBoundary>
               <Suspense fallback={<ModuleLoader />}>
+                {activeCustomSection ? (
+                  <CustomSectionModule
+                    section={activeCustomSection}
+                    onDeleted={() => {
+                      setActiveCustomSectionId(null);
+                      setActiveSection('oggi');
+                    }}
+                  />
+                ) : (
+                  <>
                 {activeSection === 'oggi' && (
                   <DashboardOggi
                     studentName={studentName}
                     degreeTargetCfu={degreeTargetCfu}
                     profile={profile}
+                    studentLevel={studentLevel}
+                    homeLayout={homeLayout}
+                    hideBranded={hideBranded}
                     navItems={visibleNavItems}
                     enabledSections={enabledSections}
                     onNavigate={handleNavigate}
@@ -372,17 +468,31 @@ export function App() {
                     isDark={isDark}
                   />
                 )}
-                {activeSection === 'kanban' && <KanbanModule profileId={profile.id} />}
+                {activeSection === 'kanban' && (
+                  <KanbanModule profileId={profile.id} studentLevel={studentLevel} />
+                )}
                 {activeSection === 'libretto' && (
-                  <LibrettoModule degreeTargetCfu={degreeTargetCfu} profileId={profile.id} />
+                  <LibrettoModule
+                    degreeTargetCfu={degreeTargetCfu}
+                    profileId={profile.id}
+                    studentLevel={studentLevel}
+                  />
                 )}
                 {activeSection === 'calendario' && (
-                  <CalendarModule isDark={isDark} profileId={profile.id} />
+                  <CalendarModule
+                    isDark={isDark}
+                    profileId={profile.id}
+                    studentLevel={studentLevel}
+                  />
                 )}
                 {activeSection === 'timer' && <TimerModule />}
                 {activeSection === 'flashcard' && <FlashcardModule />}
-                {activeSection === 'archivio' && <ArchiveModule onNavigate={handleNavigate} />}
-                {activeSection === 'shop' && <ShopModule />}
+                {activeSection === 'archivio' && (
+                  <ArchiveModule onNavigate={handleNavigate} hideBranded={hideBranded} />
+                )}
+                {activeSection === 'shop' && <ShopModule hideBranded={hideBranded} />}
+                  </>
+                )}
               </Suspense>
             </ErrorBoundary>
 
@@ -429,15 +539,31 @@ export function App() {
 
       {/* Onboarding al primo avvio & modale personalizzazione profilo/moduli */}
       <ProfileOnboardingModal
-        key={`${profile.id}-${onboardingDone}-${customizeOpen}`}
+        key={`${profile.id}-${studentLevel}-${onboardingDone}-${customizeOpen}`}
         open={!showIntro && (!onboardingDone || customizeOpen)}
         isFirstRun={!onboardingDone}
         initialProfileId={profile.id}
+        initialStudentLevel={studentLevel}
         initialUserName={studentName}
         initialTheme={theme}
         initialSections={enabledSections}
+        plan={planTier}
+        initialHideBranded={rawHideBranded}
+        initialFontPreset={fontPreset}
+        initialHomeLayout={rawHomeLayout}
+        customSections={customSections}
+        onRequestUpgrade={handleRequestUpgrade}
+        onChangePlan={handleChangePlan}
         onClose={() => setCustomizeOpen(false)}
         onComplete={handleCompleteOnboarding}
+      />
+
+      <PlanUpgradeModal
+        open={planModalOpen}
+        currentPlan={planTier}
+        highlightedFeature={planModalFeature}
+        onSelectPlan={handleChangePlan}
+        onClose={() => setPlanModalOpen(false)}
       />
 
       <CommandPalette
@@ -457,9 +583,16 @@ export function App() {
         studentName={studentName}
         degreeTargetCfu={degreeTargetCfu}
         profile={profile}
+        studentLevel={studentLevel}
+        plan={planTier}
+        onOpenPlanModal={() => {
+          setPlanModalFeature(null);
+          setPlanModalOpen(true);
+        }}
         onOpenCustomize={() => setCustomizeOpen(true)}
       />
     </div>
+    </TimerProvider>
   );
 }
 

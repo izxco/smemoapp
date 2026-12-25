@@ -1,84 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Coffee, Flame, Pause, Play, RotateCcw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { getSetting, setSetting } from '@/core/db/database';
-import { playSmemoSound } from '@/core/platform/smemoSounds';
+import {
+  TIMER_MODES,
+  useSmemoTimer,
+  type TimerMode,
+} from '@/core/platform/TimerContext';
 import {
   ScallopedBadge,
   SparkleBurst,
   StopwatchSticker,
 } from '@/shared/components/brand/SmemoStickers';
 
-type TimerMode = 'focus' | 'short' | 'long';
-
-const MODES: Record<TimerMode, { label: string; seconds: number; color: string }> = {
-  focus: { label: 'Studio 25m', seconds: 25 * 60, color: '#23B5D7' },
-  short: { label: 'Pausa 5m', seconds: 5 * 60, color: '#FEC502' },
-  long: { label: 'Relax 15m', seconds: 15 * 60, color: '#E75792' },
-};
-
 export const PomodoroWidget: React.FC = () => {
-  const [mode, setMode] = useState<TimerMode>('focus');
-  const [secondsLeft, setSecondsLeft] = useState(MODES.focus.seconds);
-  const [running, setRunning] = useState(false);
-  const [completed, setCompleted] = useState(0);
-  const [celebrateKey, setCelebrateKey] = useState(0);
+  const {
+    mode,
+    running,
+    completed,
+    celebrateKey,
+    progress,
+    remainingRatio,
+    urgency,
+    dynamicColor,
+    formattedTime,
+    switchMode,
+    toggleRunning,
+    reset,
+  } = useSmemoTimer();
 
-  useEffect(() => {
-    getSetting('pomodoroCompleted', '0').then((v) => setCompleted(Number(v) || 0));
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-    const endAt = Date.now() + secondsLeft * 1000;
-    const id = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-      setSecondsLeft(remaining);
-      if (remaining <= 0) {
-        setRunning(false);
-        playSmemoSound('chime');
-        setCelebrateKey((k) => k + 1);
-        if (mode === 'focus') {
-          setCompleted((c) => {
-            const next = c + 1;
-            setSetting('pomodoroCompleted', String(next));
-            return next;
-          });
-        }
-      }
-    }, 500);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, mode]);
-
-  const switchMode = (next: TimerMode) => {
-    playSmemoSound('pop');
-    setRunning(false);
-    setMode(next);
-    setSecondsLeft(MODES[next].seconds);
-  };
-
-  const handleToggleRunning = () => {
-    playSmemoSound('pop');
-    setRunning((r) => !r);
-  };
-
-  const handleReset = () => {
-    playSmemoSound('pop');
-    setRunning(false);
-    setSecondsLeft(MODES[mode].seconds);
-  };
-
-  const total = MODES[mode].seconds;
-  const progress = 1 - secondsLeft / total;
-  const remainingRatio = secondsLeft / total;
-  const urgency: 'calm' | 'warn' | 'urgent' =
-    remainingRatio <= 0.15 ? 'urgent' : remainingRatio <= 0.4 ? 'warn' : 'calm';
-  const dynamicColor =
-    urgency === 'urgent' ? '#E75792' : urgency === 'warn' ? '#FEC502' : MODES[mode].color;
-
-  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const secs = String(secondsLeft % 60).padStart(2, '0');
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progress);
@@ -94,7 +43,7 @@ export const PomodoroWidget: React.FC = () => {
             className="h-12 w-12"
           />
           <div>
-            <h3 className="flex items-center gap-1.5 font-display text-base uppercase leading-none">
+            <h3 className="font-display flex items-center gap-1.5 text-base uppercase leading-none">
               {mode === 'focus' ? (
                 <Flame className="h-3.5 w-3.5 text-[#E75792]" />
               ) : (
@@ -103,7 +52,7 @@ export const PomodoroWidget: React.FC = () => {
               <span>Smemo Timer</span>
             </h3>
             <span className="text-[11px] text-[var(--smemo-text-muted)]">
-              {running ? 'Concentrazione attiva' : 'Pronto al via'}
+              {running ? 'Attivo in background su tutta l’app' : 'Pronto al via'}
             </span>
           </div>
         </div>
@@ -117,7 +66,7 @@ export const PomodoroWidget: React.FC = () => {
 
       {/* Mode tabs */}
       <div className="mt-4 grid grid-cols-3 gap-1 rounded-full border border-[var(--smemo-border-subtle)] bg-white/45 p-1 backdrop-blur-sm dark:bg-white/[0.05]">
-        {(Object.keys(MODES) as TimerMode[]).map((m) => (
+        {(Object.keys(TIMER_MODES) as TimerMode[]).map((m) => (
           <button
             key={m}
             type="button"
@@ -129,12 +78,12 @@ export const PomodoroWidget: React.FC = () => {
                 : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
             )}
           >
-            {MODES[m].label}
+            {TIMER_MODES[m].label}
           </button>
         ))}
       </div>
 
-      {/* Barra urgenza orizzontale stile cronometro Quizzone */}
+      {/* Barra urgenza orizzontale */}
       <div
         className="mt-3 h-2 w-full overflow-hidden rounded-full border border-[#111111]/15 bg-[var(--smemo-bg)] dark:border-white/15"
         aria-label="Avanzamento timer"
@@ -179,8 +128,8 @@ export const PomodoroWidget: React.FC = () => {
             />
           </svg>
           <div className="absolute flex flex-col items-center">
-            <span className="font-display text-3xl tracking-tight">
-              {mins}:{secs}
+            <span className="font-display text-3xl tracking-tight tabular-nums">
+              {formattedTime}
             </span>
             <span className="text-[11px] font-semibold uppercase text-[var(--smemo-text-muted)]">
               {running ? 'In corso' : 'Pronto'}
@@ -191,9 +140,9 @@ export const PomodoroWidget: React.FC = () => {
         <div className="mt-4 flex items-center gap-2">
           <button
             type="button"
-            onClick={handleToggleRunning}
+            onClick={toggleRunning}
             className={cn(
-              'smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-5 py-2 text-xs font-bold uppercase text-[#111111]',
+              'smemo-pop-btn inline-flex items-center gap-2 bg-[#FEC502] px-5 py-2.5 text-xs font-bold uppercase text-[#111111]',
               running && 'smemo-conic-spin'
             )}
             style={running ? ({ '--smemo-spin-fill': '#FEC502' } as React.CSSProperties) : undefined}
@@ -203,9 +152,10 @@ export const PomodoroWidget: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={handleReset}
-            className="smemo-spring-press rounded-md border border-[var(--smemo-border)] p-2 text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
+            onClick={reset}
+            className="smemo-spring-press rounded-full border border-[var(--smemo-border)] p-2.5 text-[var(--smemo-text-muted)] transition hover:border-[var(--smemo-ink)] hover:text-[var(--smemo-text)]"
             title="Reset timer"
+            aria-label="Reset timer"
           >
             <RotateCcw className="h-4 w-4" />
           </button>

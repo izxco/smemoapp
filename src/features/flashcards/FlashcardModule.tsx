@@ -15,6 +15,7 @@ import { db } from '@/core/db/database';
 import type { FlashcardItem } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
+import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import {
   ScallopedBadge,
   SelectionBoxFrame,
@@ -219,7 +220,7 @@ export const FlashcardModule: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3">
         <div>
           <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)]">
             SMEMO RIPASSO · SCHEDE DI STUDIO
@@ -229,7 +230,13 @@ export const FlashcardModule: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] p-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SectionPrimaryCta
+            label="Nuova Scheda"
+            icon={Plus}
+            onClick={() => setTab('manage')}
+          />
+          <div className="smemo-glass-card flex items-center gap-1 !rounded-full p-1">
           <button
             type="button"
             onClick={() => {
@@ -260,6 +267,7 @@ export const FlashcardModule: React.FC = () => {
           >
             Gestisci ({cards.length})
           </button>
+        </div>
         </div>
       </div>
 
