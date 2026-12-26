@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
 # Cartelle private / archivio locale (non vanno su GitHub)
 contatti-smemoranda/
 branding/archivio-storico/

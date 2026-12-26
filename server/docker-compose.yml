@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smemo}
+      POSTGRES_USER: ${POSTGRES_USER:-smemo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smemo_change_me}
+    volumes:
+      - smemo_pg_data:/var/lib/postgresql/data
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-smemo} -d ${POSTGRES_DB:-smemo}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+
+  # Optional local S3-compatible object storage for development/testing.
+  # Start with: docker compose --profile local-s3 up -d
+  # In production (OVH Milano / Aruba / Hetzner S3), omit this profile and set S3_ENDPOINT.
+  minio:
+    image: minio/minio:latest
+    profiles: ['local-s3']
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-smemo_minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-smemo_minio_secret}
+    volumes:
+      - smemo_minio_data:/data
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      PORT: '3000'
+      DATABASE_URL: postgres://${POSTGRES_USER:-smemo}:${POSTGRES_PASSWORD:-smemo_change_me}@postgres:5432/${POSTGRES_DB:-smemo}
+    ports:
+      - '${API_PORT:-3000}:3000'
+
+  # Optional reverse proxy with automatic HTTPS for production VPS deployments.
+  # Start with: docker compose --profile prod up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: ['prod']
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.example.it}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - smemo_caddy_data:/data
+      - smemo_caddy_config:/config
+
+volumes:
+  smemo_pg_data:
+  smemo_minio_data:
+  smemo_caddy_data:
+  smemo_caddy_config:
