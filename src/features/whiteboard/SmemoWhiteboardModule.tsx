@@ -4,6 +4,13 @@ import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { PenTool, Plus, Trash2 } from 'lucide-react';
 import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createWhiteboard,
+  deleteWhiteboard,
+  updateWhiteboard,
+} from '@/core/domain/workspaceService';
+import { EntityLinksBar } from '@/shared/components/common/EntityLinksBar';
+import type { SectionId } from '@/shared/types/navigation';
 import type { WhiteboardDoc } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
@@ -14,10 +21,18 @@ interface WhiteboardModuleProps {
   isDark: boolean;
 }
 
-export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
+interface WhiteboardModuleProps {
+  selectedBoardId: string | null;
+  onSelectBoardId: (id: string | null) => void;
+  isDark: boolean;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
+}
+
+export const SmemoWhiteboardModule: React.FC<WhiteboardModuleProps> = ({
   selectedBoardId,
   onSelectBoardId,
   isDark,
+  onNavigate,
 }) => {
   const boards =
     useLiveQuery(
@@ -58,20 +73,18 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
   }, [activeBoard?.id]);
 
   const handleCreateBoard = async () => {
-    const doc: WhiteboardDoc = {
+    const doc = await createWhiteboard({
       id: uid('wb'),
       title: `Lavagna ${boards.length + 1}`,
       course: 'Appunti visivi',
       sceneJson: JSON.stringify({ elements: [], appState: { viewBackgroundColor: '#ffffff' } }),
-      updatedAt: Date.now(),
-    };
-    await db.whiteboards.add(doc);
+    });
     onSelectBoardId(doc.id);
   };
 
   const handleDeleteBoard = async (id: string) => {
     if (!window.confirm('Eliminare questa lavagna?')) return;
-    await db.whiteboards.delete(id);
+    await deleteWhiteboard(id);
     if (selectedBoardId === id) {
       const next = boards.find((b) => b.id !== id);
       onSelectBoardId(next?.id ?? null);
@@ -97,7 +110,7 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
         elements,
         appState: { viewBackgroundColor: appState.viewBackgroundColor ?? '#ffffff' },
       });
-      db.whiteboards.update(boardId, { sceneJson, updatedAt: Date.now() });
+      void updateWhiteboard(boardId, { sceneJson });
     }, 650);
   };
 
@@ -117,6 +130,7 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
           label="Nuova Lavagna"
           icon={Plus}
           onClick={handleCreateBoard}
+          hiddenOnMobile={Boolean(activeBoard)}
         />
       </div>
 
@@ -158,19 +172,20 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
       {/* Canvas Excalidraw */}
       {activeBoard ? (
         <div className="excalidraw-wrapper smemo-glass-card flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--smemo-border)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--smemo-border)] px-4 py-2.5">
             <input
               value={activeBoard.title}
-              onChange={(e) =>
-                db.whiteboards.update(activeBoard.id, {
-                  title: e.target.value,
-                  updatedAt: Date.now(),
-                })
-              }
-              className="flex-1 bg-transparent text-sm font-bold outline-none"
+              onChange={(e) => void updateWhiteboard(activeBoard.id, { title: e.target.value })}
+              className="min-w-[140px] flex-1 bg-transparent text-sm font-bold outline-none"
               placeholder="Titolo lavagna..."
             />
-            <span className="text-[11px] font-semibold text-[var(--smemo-text-muted)]">
+            <EntityLinksBar
+              compact
+              entityType="whiteboards"
+              entityId={activeBoard.id}
+              onNavigate={onNavigate}
+            />
+            <span className="hidden text-[11px] font-semibold text-[var(--smemo-text-muted)] xl:inline">
               Auto-salvataggio IndexedDB attivo
             </span>
           </div>

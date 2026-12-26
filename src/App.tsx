@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download } from 'lucide-react';
 import { db, exportWorkspaceBackup, isActiveRecord, setSetting } from '@/core/db/database';
+import { createNote, createWhiteboard } from '@/core/domain/workspaceService';
 import { ensureInitialized } from '@/core/db/seed';
 import type { SmemoThemeId } from '@/shared/data/brandCopy';
 import {
@@ -41,42 +42,48 @@ import { MobileBottomNav } from '@/shared/components/layout/MobileBottomNav';
 import { SmemoVignetteFooter } from '@/shared/components/layout/SmemoVignetteFooter';
 import { SettingsBackupModal } from '@/shared/components/layout/SettingsBackupModal';
 import { ProfileOnboardingModal } from '@/shared/components/layout/ProfileOnboardingModal';
-import { CommandPalette } from '@/features/search/CommandPalette';
-import { DashboardOggi } from '@/features/dashboard/DashboardOggi';
+import { SmemoCommandPalette } from '@/features/search/SmemoCommandPalette';
+import { SmemoDashboardOggi } from '@/features/dashboard/SmemoDashboardOggi';
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary';
 import { PlanUpgradeModal } from '@/shared/components/common/PlanUpgradeModal';
-import { CustomSectionModule } from '@/features/custom/CustomSectionModule';
+import { SmemoCustomSectionModule } from '@/features/custom/SmemoCustomSectionModule';
 import { TimerProvider } from '@/core/platform/TimerContext';
 import { useKeyboardOpen } from '@/core/platform/useMobileViewport';
 
-const NotesModule = lazy(() =>
-  import('@/features/notes/NotesModule').then((m) => ({ default: m.NotesModule }))
+const SmemoNotesModule = lazy(() =>
+  import('@/features/notes/SmemoNotesModule').then((m) => ({ default: m.SmemoNotesModule }))
 );
-const WhiteboardModule = lazy(() =>
-  import('@/features/whiteboard/WhiteboardModule').then((m) => ({
-    default: m.WhiteboardModule,
+const SmemoWhiteboardModule = lazy(() =>
+  import('@/features/whiteboard/SmemoWhiteboardModule').then((m) => ({
+    default: m.SmemoWhiteboardModule,
   }))
 );
-const KanbanModule = lazy(() =>
-  import('@/features/kanban/KanbanModule').then((m) => ({ default: m.KanbanModule }))
+const SmemoKanbanModule = lazy(() =>
+  import('@/features/kanban/SmemoKanbanModule').then((m) => ({ default: m.SmemoKanbanModule }))
 );
-const LibrettoModule = lazy(() =>
-  import('@/features/libretto/LibrettoModule').then((m) => ({ default: m.LibrettoModule }))
+const SmemoLibrettoModule = lazy(() =>
+  import('@/features/libretto/SmemoLibrettoModule').then((m) => ({
+    default: m.SmemoLibrettoModule,
+  }))
 );
-const CalendarModule = lazy(() =>
-  import('@/features/calendar/CalendarModule').then((m) => ({ default: m.CalendarModule }))
+const SmemoCalendarModule = lazy(() =>
+  import('@/features/calendar/SmemoCalendarModule').then((m) => ({
+    default: m.SmemoCalendarModule,
+  }))
 );
-const TimerModule = lazy(() =>
-  import('@/features/timer/TimerModule').then((m) => ({ default: m.TimerModule }))
+const SmemoTimerModule = lazy(() =>
+  import('@/features/timer/SmemoTimerModule').then((m) => ({ default: m.SmemoTimerModule }))
 );
-const FlashcardModule = lazy(() =>
-  import('@/features/flashcards/FlashcardModule').then((m) => ({ default: m.FlashcardModule }))
+const SmemoFlashcardModule = lazy(() =>
+  import('@/features/flashcards/SmemoFlashcardModule').then((m) => ({
+    default: m.SmemoFlashcardModule,
+  }))
 );
-const ArchiveModule = lazy(() =>
-  import('@/features/archive/ArchiveModule').then((m) => ({ default: m.ArchiveModule }))
+const SmemoArchiveModule = lazy(() =>
+  import('@/features/archive/SmemoArchiveModule').then((m) => ({ default: m.SmemoArchiveModule }))
 );
-const ShopModule = lazy(() =>
-  import('@/features/shop/ShopModule').then((m) => ({ default: m.ShopModule }))
+const SmemoShopModule = lazy(() =>
+  import('@/features/shop/SmemoShopModule').then((m) => ({ default: m.SmemoShopModule }))
 );
 
 interface BeforeInstallPromptEvent extends Event {
@@ -286,9 +293,8 @@ export function App() {
   };
 
   const handleCreateNote = async () => {
-    const now = Date.now();
     const id = uid('note');
-    await db.notes.add({
+    await createNote({
       id,
       title: 'Nuova Smemo Nota',
       emoji: '💡',
@@ -296,8 +302,6 @@ export function App() {
       blocksJson: JSON.stringify([{ type: 'paragraph', content: '' }]),
       plainText: '',
       pinned: false,
-      createdAt: now,
-      updatedAt: now,
     });
     setSelectedNoteId(id);
     setMobileNotesView('editor');
@@ -307,12 +311,11 @@ export function App() {
 
   const handleCreateWhiteboard = async () => {
     const id = uid('wb');
-    await db.whiteboards.add({
+    await createWhiteboard({
       id,
       title: 'Nuova Lavagna',
       course: profile.shortLabel,
       sceneJson: JSON.stringify({ elements: [], appState: { viewBackgroundColor: '#ffffff' } }),
-      updatedAt: Date.now(),
     });
     setSelectedBoardId(id);
     setActiveSection('lavagna');
@@ -425,13 +428,13 @@ export function App() {
             className={
               activeSection === 'shop'
                 ? 'relative z-10 flex-1 overflow-hidden p-0 lg:overflow-y-auto lg:p-6'
-                : 'relative z-10 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6'
+                : 'relative z-10 flex-1 overflow-y-auto p-4 pb-36 sm:p-6 sm:pb-36 lg:pb-6'
             }
           >
             <ErrorBoundary>
               <Suspense fallback={<ModuleLoader />}>
                 {activeCustomSection ? (
-                  <CustomSectionModule
+                  <SmemoCustomSectionModule
                     section={activeCustomSection}
                     onDeleted={() => {
                       setActiveCustomSectionId(null);
@@ -441,7 +444,7 @@ export function App() {
                 ) : (
                   <>
                 {activeSection === 'oggi' && (
-                  <DashboardOggi
+                  <SmemoDashboardOggi
                     studentName={studentName}
                     degreeTargetCfu={degreeTargetCfu}
                     profile={profile}
@@ -457,44 +460,51 @@ export function App() {
                   />
                 )}
                 {activeSection === 'appunti' && (
-                  <NotesModule
+                  <SmemoNotesModule
                     selectedNoteId={selectedNoteId}
                     onSelectNoteId={setSelectedNoteId}
                     isDark={isDark}
                     mobileInitialView={mobileNotesView}
                     mobileViewNonce={mobileNotesNonce}
+                    onNavigate={handleNavigate}
                   />
                 )}
                 {activeSection === 'lavagna' && (
-                  <WhiteboardModule
+                  <SmemoWhiteboardModule
                     selectedBoardId={selectedBoardId}
                     onSelectBoardId={setSelectedBoardId}
                     isDark={isDark}
+                    onNavigate={handleNavigate}
                   />
                 )}
                 {activeSection === 'kanban' && (
-                  <KanbanModule profileId={profile.id} studentLevel={studentLevel} />
+                  <SmemoKanbanModule
+                    profileId={profile.id}
+                    studentLevel={studentLevel}
+                    onNavigate={handleNavigate}
+                  />
                 )}
                 {activeSection === 'libretto' && (
-                  <LibrettoModule
+                  <SmemoLibrettoModule
                     degreeTargetCfu={degreeTargetCfu}
                     profileId={profile.id}
                     studentLevel={studentLevel}
                   />
                 )}
                 {activeSection === 'calendario' && (
-                  <CalendarModule
+                  <SmemoCalendarModule
                     isDark={isDark}
                     profileId={profile.id}
                     studentLevel={studentLevel}
+                    onNavigate={handleNavigate}
                   />
                 )}
-                {activeSection === 'timer' && <TimerModule />}
-                {activeSection === 'flashcard' && <FlashcardModule />}
+                {activeSection === 'timer' && <SmemoTimerModule />}
+                {activeSection === 'flashcard' && <SmemoFlashcardModule onNavigate={handleNavigate} />}
                 {activeSection === 'archivio' && (
-                  <ArchiveModule onNavigate={handleNavigate} hideBranded={hideBranded} />
+                  <SmemoArchiveModule onNavigate={handleNavigate} hideBranded={hideBranded} />
                 )}
-                {activeSection === 'shop' && <ShopModule hideBranded={hideBranded} />}
+                {activeSection === 'shop' && <SmemoShopModule hideBranded={hideBranded} />}
                   </>
                 )}
               </Suspense>
@@ -570,7 +580,7 @@ export function App() {
         onClose={() => setPlanModalOpen(false)}
       />
 
-      <CommandPalette
+      <SmemoCommandPalette
         open={searchOpen}
         navItems={visibleNavItems}
         onOpenChange={setSearchOpen}

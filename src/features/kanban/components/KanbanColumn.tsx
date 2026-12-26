@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import { cn } from '@/shared/lib/utils';
+import type { SectionId } from '@/shared/types/navigation';
 import type { KanbanColumnConfig } from '../constants';
 import { SortableExamCard } from './ExamCard';
 
@@ -14,6 +15,7 @@ interface KanbanColumnProps {
   items: ExamItem[];
   onDelete: (id: string) => void;
   onQuickMove: (id: string, status: ExamStatus) => void;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({
@@ -24,6 +26,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   items,
   onDelete,
   onQuickMove,
+  onNavigate,
 }) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
@@ -62,6 +65,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
               gradeMax={gradeMax}
               onDelete={onDelete}
               onQuickMove={onQuickMove}
+              onNavigate={onNavigate}
             />
           ))}
           {items.length === 0 && (

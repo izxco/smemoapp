@@ -14,6 +14,7 @@ export const SYNC_ENTITY_TABLES = [
   'editions',
   'scannedPages',
   'customSections',
+  'entityLinks',
 ] as const;
 
 export type SyncEntityTable = (typeof SYNC_ENTITY_TABLES)[number];

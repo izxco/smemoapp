@@ -54,7 +54,7 @@ const SECTION_ICONS: Record<SectionId, React.ComponentType<{ className?: string 
   shop: ShoppingBag,
 };
 
-export const CommandPalette: React.FC<CommandPaletteProps> = ({
+export const SmemoCommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   navItems,
   onOpenChange,
@@ -237,7 +237,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-[var(--smemo-text)] hover:bg-[#FEC502]/25 aria-selected:bg-[#FEC502]/25"
                   >
                     <Sparkles className="h-4 w-4 text-[#E75792]" />
-                    <span>Impostazioni, Copertine & Moduli SMEMO</span>
+                    <span>Impostazioni, Temi & Moduli SMEMO</span>
                   </Command.Item>
                 </Command.Group>
 

@@ -12,6 +12,12 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
 import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createExam,
+  deleteExam,
+  updateExam,
+} from '@/core/domain/workspaceService';
+import type { SectionId } from '@/shared/types/navigation';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy } from '@/shared/data/profileCopy';
@@ -31,9 +37,14 @@ import {
 interface KanbanModuleProps {
   profileId: ProfilePresetId;
   studentLevel: StudentLevel;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
-export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLevel }) => {
+export const SmemoKanbanModule: React.FC<KanbanModuleProps> = ({
+  profileId,
+  studentLevel,
+  onNavigate,
+}) => {
   const copy = useMemo(() => getKanbanCopy(profileId, studentLevel), [profileId, studentLevel]);
   const columns: KanbanColumnConfig[] = useMemo(
     () =>
@@ -93,9 +104,8 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
       triggerGoalCelebration();
     }
 
-    await db.exams.update(examId, {
+    await updateExam(examId, {
       status: nextStatus,
-      updatedAt: Date.now(),
     });
   };
 
@@ -125,18 +135,17 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
 
   const handleConfirmGrade = async (grade: number, cumLaude: boolean) => {
     if (!gradePromptExam) return;
-    await db.exams.update(gradePromptExam.id, {
+    await updateExam(gradePromptExam.id, {
       status: 'passed',
       grade,
       cumLaude,
-      updatedAt: Date.now(),
     });
     triggerGoalCelebration();
     setGradePromptExam(null);
   };
 
   const handleAddExam = async (data: NewExamFormData) => {
-    await db.exams.add({
+    await createExam({
       id: uid('exam'),
       name: data.name,
       professor: data.professor,
@@ -149,14 +158,13 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
       priority: data.priority,
       notes: data.notes,
       order: exams.length,
-      updatedAt: Date.now(),
     });
     setShowAdd(false);
   };
 
   const handleDeleteExam = async (id: string) => {
     if (!window.confirm(copy.deleteConfirm)) return;
-    await db.exams.delete(id);
+    await deleteExam(id);
   };
 
   return (
@@ -178,6 +186,7 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
           label={copy.addButton}
           icon={Plus}
           onClick={() => setShowAdd(true)}
+          hiddenOnMobile={showAdd || Boolean(gradePromptExam)}
         />
       </div>
 
@@ -232,6 +241,7 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
                   items={grouped[col.id]}
                   onDelete={handleDeleteExam}
                   onQuickMove={moveExamToStatus}
+                  onNavigate={onNavigate}
                 />
               </div>
             );

@@ -24,8 +24,8 @@ interface MobileBottomNavProps {
 
 /**
  * Floating Command Dock mobile (< lg):
- * - Sinistra (cerchio staccato): Mela SMEMO -> Centro di Comando / Menu
- * - Centro (capsula scura frosted): Diario · Note · Agenda (tab attiva espansa a pillola)
+ * - Sinistra (capsula scura frosted): Diario · Note · Agenda (tab attiva espansa a pillola)
+ * - Centro-destra (cerchio staccato): Mela SMEMO -> Slider Menu / Centro di Comando
  * - Destra (cerchio staccato): Cerca globale
  */
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
@@ -93,38 +93,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2 px-3 lg:hidden"
       style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
     >
-      {/* Centro di comando sinistro: Mela SMEMO staccata */}
-      <button
-        type="button"
-        onClick={() => {
-          playSmemoSound('pop');
-          onOpenMenu();
-        }}
-        aria-label="Centro di comando SMEMO"
-        aria-expanded={menuOpen}
-        title="Centro di comando SMEMO"
-        className={cn(
-          'smemo-spring-press pointer-events-auto relative flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full border backdrop-blur-2xl transition-colors',
-          menuHighlighted
-            ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111] shadow-[0_10px_28px_rgba(254,197,2,0.38)]'
-            : 'border-white/15 bg-[#111113]/88 shadow-[0_14px_38px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-[#1e1f24]'
-        )}
-      >
-        <img
-          src="./smemo-icon.png"
-          alt="Menu SMEMO"
-          draggable={false}
-          className={cn(
-            'h-7 w-7 object-contain transition-transform duration-200',
-            menuHighlighted ? 'scale-105' : 'brightness-0 invert'
-          )}
-        />
-        {badgeCount > 0 && !menuHighlighted && (
-          <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full border border-[#111113] bg-[#E75792]" />
-        )}
-      </button>
-
-      {/* Capsula centrale: 3 tab principali */}
+      {/* Capsula principale: 3 tab principali */}
       <nav
         aria-label="Navigazione mobile"
         className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-[#111113]/88 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl"
@@ -159,6 +128,37 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           );
         })}
       </nav>
+
+      {/* Mela SMEMO: posizionata tra la pill e il pulsante Cerca */}
+      <button
+        type="button"
+        onClick={() => {
+          playSmemoSound('pop');
+          onOpenMenu();
+        }}
+        aria-label="Centro di comando SMEMO"
+        aria-expanded={menuOpen}
+        title="Centro di comando SMEMO"
+        className={cn(
+          'smemo-spring-press pointer-events-auto relative flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full border backdrop-blur-2xl transition-colors',
+          menuHighlighted
+            ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111] shadow-[0_10px_28px_rgba(254,197,2,0.38)]'
+            : 'border-white/15 bg-[#111113]/88 shadow-[0_14px_38px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-[#1e1f24]'
+        )}
+      >
+        <img
+          src="./smemo-icon.png"
+          alt="Menu SMEMO"
+          draggable={false}
+          className={cn(
+            'h-7 w-7 object-contain transition-transform duration-200',
+            menuHighlighted ? 'scale-105' : 'brightness-0 invert'
+          )}
+        />
+        {badgeCount > 0 && !menuHighlighted && (
+          <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full border border-[#111113] bg-[#E75792]" />
+        )}
+      </button>
 
       {/* Pulsante circolare Cerca staccato a destra */}
       <button

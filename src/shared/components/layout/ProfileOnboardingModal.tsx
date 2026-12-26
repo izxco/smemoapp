@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cn, uid } from '@/shared/lib/utils';
-import { db } from '@/core/db/database';
+import { createCustomSection, deleteCustomSection } from '@/core/domain/workspaceService';
 import type { CustomSectionDoc } from '@/core/db/types';
 import { NAV_ITEMS, type SectionId } from '@/shared/types/navigation';
 import { SMEMO_THEMES, type SmemoThemeId } from '@/shared/data/brandCopy';
@@ -166,8 +166,7 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
     }
     const title = newSectionTitle.trim();
     if (!title) return;
-    const now = Date.now();
-    await db.customSections.add({
+    await createCustomSection({
       id: uid('cs'),
       title,
       emoji: newSectionEmoji,
@@ -175,8 +174,6 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
       notesText: '',
       checklistJson: '[]',
       order: customSections.length,
-      createdAt: now,
-      updatedAt: now,
     });
     playSmemoSound('success');
     setNewSectionTitle('');
@@ -184,7 +181,7 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
 
   const handleDeleteCustomSection = async (id: string) => {
     playSmemoSound('pop');
-    await db.customSections.delete(id);
+    await deleteCustomSection(id);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -358,7 +355,7 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
             </div>
           </div>
 
-          {/* 3. Nome & Copertina */}
+          {/* 3. Nome & Tema */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
@@ -375,7 +372,7 @@ export const ProfileOnboardingModal: React.FC<ProfileOnboardingModalProps> = ({
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                4. Copertina SMEMO
+                4. Tema SMEMO
               </label>
               <div className="grid grid-cols-4 gap-2">
                 {SMEMO_THEMES.map((t) => (

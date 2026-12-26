@@ -17,7 +17,8 @@ export type SyncEntityTable =
   | 'journalEntries'
   | 'editions'
   | 'scannedPages'
-  | 'customSections';
+  | 'customSections'
+  | 'entityLinks';
 
 export interface SyncableMeta {
   updatedAt?: number;

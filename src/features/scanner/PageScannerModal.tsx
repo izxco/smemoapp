@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { saveScannedPage } from '@/core/domain/workspaceService';
 import type { ScanFilterMode, ScannedPage } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -231,7 +231,7 @@ export const PageScannerModal: React.FC<PageScannerModalProps> = ({
         filter,
         createdAt: Date.now(),
       };
-      await db.scannedPages.add(scan);
+      await saveScannedPage(scan);
       playSmemoSound('success');
       onSaved?.(scan);
       onClose();

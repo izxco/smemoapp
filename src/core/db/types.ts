@@ -142,7 +142,7 @@ export interface CustomSectionDoc extends SyncableMeta {
   updatedAt: number;
 }
 
-export interface EntityLink {
+export interface EntityLink extends SyncableMeta {
   id: string;
   sourceType: SyncEntityTable;
   sourceId: string;

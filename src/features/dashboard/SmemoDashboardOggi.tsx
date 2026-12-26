@@ -44,7 +44,7 @@ interface DashboardOggiProps {
   onOpenCustomize: () => void;
 }
 
-export const DashboardOggi: React.FC<DashboardOggiProps> = ({
+export const SmemoDashboardOggi: React.FC<DashboardOggiProps> = ({
   studentName,
   degreeTargetCfu,
   profile,

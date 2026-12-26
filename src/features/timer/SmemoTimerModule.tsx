@@ -25,7 +25,7 @@ const FOCUS_TIPS = [
   },
 ];
 
-export const TimerModule: React.FC = () => {
+export const SmemoTimerModule: React.FC = () => {
   const { running, toggleRunning, formattedTime } = useSmemoTimer();
 
   return (
@@ -50,6 +50,7 @@ export const TimerModule: React.FC = () => {
           icon={running ? Pause : Play}
           onClick={toggleRunning}
           activeSpin={running}
+          hiddenOnMobile={running}
         />
       </div>
 

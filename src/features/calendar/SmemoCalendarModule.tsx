@@ -12,6 +12,12 @@ import {
 import '@schedule-x/theme-default/dist/index.css';
 import { BookMarked, CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
 import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createCalendarEvent,
+  deleteCalendarEvent,
+} from '@/core/domain/workspaceService';
+import { EntityLinksBar } from '@/shared/components/common/EntityLinksBar';
+import type { SectionId } from '@/shared/types/navigation';
 import type { CalendarCategory, CalendarEventItem } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getCalendarCopy } from '@/shared/data/profileCopy';
@@ -50,12 +56,14 @@ interface CalendarModuleProps {
   isDark: boolean;
   profileId: ProfilePresetId;
   studentLevel: StudentLevel;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
-export const CalendarModule: React.FC<CalendarModuleProps> = ({
+export const SmemoCalendarModule: React.FC<CalendarModuleProps> = ({
   isDark,
   profileId,
   studentLevel,
+  onNavigate,
 }) => {
   const copy = useMemo(() => getCalendarCopy(profileId, studentLevel), [profileId, studentLevel]);
   const events =
@@ -142,7 +150,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({
   const handleAddEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim()) return;
-    await db.calendarEvents.add({
+    await createCalendarEvent({
       id: uid('evt'),
       title: form.title.trim(),
       start: `${form.date} ${form.startTime}`,
@@ -166,7 +174,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    await db.calendarEvents.delete(id);
+    await deleteCalendarEvent(id);
     setSelectedEvent(null);
   };
 
@@ -182,6 +190,7 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({
           label="Nuovo Evento"
           icon={CalendarPlus}
           onClick={() => setShowModal(true)}
+          hiddenOnMobile={showModal || Boolean(selectedEvent)}
         />
       </div>
 
@@ -339,6 +348,14 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({
                 {selectedEvent.description}
               </p>
             )}
+            <EntityLinksBar
+              entityType="calendarEvents"
+              entityId={selectedEvent.id}
+              onNavigate={(section, targetId) => {
+                setSelectedEvent(null);
+                onNavigate?.(section, targetId);
+              }}
+            />
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

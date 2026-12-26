@@ -8,7 +8,6 @@ import {
   Check,
   FileText,
   Library,
-  Plus,
   ScanLine,
   Sparkles,
   Star,
@@ -16,8 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { db, isActiveRecord, setSetting } from '@/core/db/database';
+import { deleteScannedPage, softDeleteEntity, upsertEdition } from '@/core/domain/workspaceService';
 import type {
-  EditionCoverStyle,
   EditionStatus,
   ScannedPage,
   SmemoEdition,
@@ -59,7 +58,7 @@ const STATUS_LABELS: Record<EditionStatus, { label: string; cls: string }> = {
 
 type ContentTab = 'scans' | 'journal' | 'notes' | 'events' | 'paperRefs';
 
-export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
+export const SmemoArchiveModule: React.FC<ArchiveModuleProps> = ({
   onNavigate,
   hideBranded = false,
 }) => {
@@ -89,7 +88,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
 
   const [selectedYear, setSelectedYear] = useState<number>(activeEditionYear);
   const [contentTab, setContentTab] = useState<ContentTab>('scans');
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showCoverModal, setShowCoverModal] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
 
@@ -98,15 +97,12 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
   const [memoriesSaveState, setMemoriesSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const saveTimerRef = useRef<number | null>(null);
 
-  // Form nuova edizione
-  const [newYear, setNewYear] = useState(() => {
-    const maxYear = Math.max(2027, ...editions.map((e) => e.year));
-    return String(maxYear + 1);
-  });
-  const [newTitle, setNewTitle] = useState('');
-  const [newTagline, setNewTagline] = useState('');
-  const [newCoverStyle, setNewCoverStyle] = useState<EditionCoverStyle>('giallo-pop');
-  const [newStatus, setNewStatus] = useState<EditionStatus>('upcoming');
+  // Scansiona copertina fisica della tua Smemo (anni 1979–2027, niente creazioni inventate)
+  const [coverYear, setCoverYear] = useState('2019');
+  const [coverDataUrl, setCoverDataUrl] = useState<string | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const selectedEdition: SmemoEdition =
     editions.find((e) => e.year === selectedYear) ??
@@ -159,7 +155,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
   const handleDeleteScan = async (scanId: string) => {
     if (!window.confirm('Eliminare questa pagina scansionata?')) return;
     playSmemoSound('pop');
-    await db.scannedPages.delete(scanId);
+    await deleteScannedPage(scanId);
     setLightboxScan(null);
   };
 
@@ -175,7 +171,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
       editions.map((ed) => {
         const nextStatus: EditionStatus =
           ed.year === year ? 'active' : ed.year < year ? 'archived' : 'upcoming';
-        return db.editions.put({ ...ed, status: nextStatus, updatedAt: Date.now() });
+        return upsertEdition({ ...ed, status: nextStatus, updatedAt: Date.now() });
       })
     );
   };
@@ -186,7 +182,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     const target = selectedEdition;
     saveTimerRef.current = window.setTimeout(async () => {
-      await db.editions.put({
+      await upsertEdition({
         ...target,
         memoriesNote: value,
         updatedAt: Date.now(),
@@ -195,42 +191,87 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
     }, 450);
   };
 
-  const handleCreateEdition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const yr = Math.round(Number(newYear));
-    if (!Number.isFinite(yr) || yr < 1979 || yr > 2100) return;
-
-    const styleMeta = EDITION_COVER_STYLES[newCoverStyle];
-    const edition: SmemoEdition = {
-      year: yr,
-      title: newTitle.trim() || `Smemo ${String(yr).slice(-2)}`,
-      tagline: newTagline.trim() || `Edizione annuale ${yr} della tua agenda digitale.`,
-      coverStyle: newCoverStyle,
-      themeColor: styleMeta.accentHex,
-      status: newStatus,
-      memoriesNote: '',
-      updatedAt: Date.now(),
-    };
-
-    playSmemoSound('success');
-    await db.editions.put(edition);
-    if (newStatus === 'active') {
-      await setSetting('activeEditionYear', String(yr));
+  const handleCoverFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCoverError(null);
+    setCoverBusy(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Impossibile leggere il file selezionato.'));
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Immagine non valida.'));
+        el.src = dataUrl;
+      });
+      const maxDim = 900;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas non disponibile.');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setCoverDataUrl(canvas.toDataURL('image/jpeg', 0.82));
+    } catch (err) {
+      setCoverError(err instanceof Error ? err.message : 'Errore caricamento foto copertina.');
+    } finally {
+      setCoverBusy(false);
     }
-    setSelectedYear(yr);
-    setNewYear(String(yr + 1));
-    setNewTitle('');
-    setNewTagline('');
-    setShowAddModal(false);
   };
 
-  const handleDeleteEdition = async (year: number) => {
-    if (editions.length <= 1) return;
-    if (!window.confirm(`Vuoi rimuovere l'edizione Smemo ${year} dall'archivio? (Note e pagine restano salvate.)`)) {
+  const handleSaveScannedCover = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const yr = Math.round(Number(coverYear));
+    if (!Number.isFinite(yr) || yr < 1979 || yr > 2027) {
+      setCoverError('Inserisci un anno valido della tua Smemo (1979–2027).');
+      return;
+    }
+    if (!coverDataUrl) {
+      setCoverError('Scansiona o seleziona prima la foto della copertina reale.');
+      return;
+    }
+
+    const existing = editions.find((ed) => ed.year === yr);
+    const edition: SmemoEdition = existing
+      ? {
+          ...existing,
+          coverImageUrl: coverDataUrl,
+          updatedAt: Date.now(),
+        }
+      : {
+          year: yr,
+          title: `Smemo ${String(yr).slice(-2)}`,
+          tagline: `Copertina scansionata della tua edizione ${yr}.`,
+          coverStyle: 'classic',
+          coverImageUrl: coverDataUrl,
+          themeColor: '#FEC502',
+          status: yr === activeEditionYear ? 'active' : 'archived',
+          memoriesNote: '',
+          updatedAt: Date.now(),
+        };
+
+    playSmemoSound('success');
+    await upsertEdition(edition);
+    setSelectedYear(yr);
+    setCoverDataUrl(null);
+    setCoverError(null);
+    setShowCoverModal(false);
+  };
+
+  const handleDeleteScannedEdition = async (year: number) => {
+    if (year >= 2020) return; // Le edizioni ufficiali 2020–2027 restano statiche
+    if (!window.confirm(`Rimuovere la tua Smemo ${year} scansionata dall'archivio?`)) {
       return;
     }
     playSmemoSound('pop');
-    await db.editions.delete(year);
+    await softDeleteEntity('editions', String(year));
   };
 
   const styleMeta = EDITION_COVER_STYLES[selectedEdition.coverStyle] ?? EDITION_COVER_STYLES['all-black'];
@@ -255,9 +296,14 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <SectionPrimaryCta
-            label="Nuova Edizione"
-            icon={Plus}
-            onClick={() => setShowAddModal(true)}
+            label="Scansiona la mia Smemo"
+            icon={ScanLine}
+            onClick={() => {
+              setCoverError(null);
+              setCoverDataUrl(null);
+              setShowCoverModal(true);
+            }}
+            hiddenOnMobile={showCoverModal || scannerOpen}
           />
           <button
             type="button"
@@ -268,7 +314,7 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
             className="smemo-spring-press inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#111111]/20 bg-[#23B5D7] px-4 py-2 text-xs font-bold uppercase text-[#111111]"
           >
             <ScanLine className="h-4 w-4" />
-            Scansiona
+            Scansiona pagina
           </button>
         </div>
       </div>
@@ -461,10 +507,10 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
                     Imposta attiva
                   </button>
                 )}
-                {editions.length > 1 && (
+                {selectedEdition.year < 2020 && (
                   <button
                     type="button"
-                    onClick={() => handleDeleteEdition(selectedEdition.year)}
+                    onClick={() => handleDeleteScannedEdition(selectedEdition.year)}
                     className="smemo-spring-press inline-flex items-center gap-1 rounded-md border border-[var(--smemo-border)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text-muted)] hover:border-[#DA2222] hover:text-[#DA2222]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -735,121 +781,115 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
         />
       )}
 
-      {/* Modale Aggiungi Nuova Edizione */}
-      {showAddModal && (
+      {/* Modale Scansiona Copertina Fisica della tua Smemo */}
+      {showCoverModal && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onClick={() => setShowAddModal(false)}
+          onClick={() => setShowCoverModal(false)}
         >
           <form
-            onSubmit={handleCreateEdition}
+            onSubmit={handleSaveScannedCover}
             onClick={(e) => e.stopPropagation()}
             className="smemo-glass-card-strong w-full max-w-md space-y-4 p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg uppercase text-[var(--smemo-text)]">
-                Aggiungi Edizione Annuale
+                Scansiona la tua Smemo
               </h3>
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => setShowCoverModal(false)}
                 aria-label="Chiudi"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
+            <p className="text-xs leading-relaxed text-[var(--smemo-text-muted)]">
+              Le edizioni ufficiali 2020–2027 sono fisse. Se hai avuto una Smemo storica
+              (1979–2027), scegli l’anno e fotografa la sua copertina reale per aggiungerla al tuo
+              scaffale personale.
+            </p>
+
             <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1 text-xs font-bold uppercase">
-                  <span>Anno</span>
-                  <input
-                    required
-                    type="number"
-                    min={1979}
-                    max={2100}
-                    value={newYear}
-                    onChange={(e) => setNewYear(e.target.value)}
-                    className="w-full rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm"
-                  />
-                </label>
-                <label className="space-y-1 text-xs font-bold uppercase">
-                  <span>Stato</span>
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value as EditionStatus)}
-                    className="w-full rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm"
-                  >
-                    <option value="archived">Archiviata</option>
-                    <option value="active">Attiva</option>
-                    <option value="upcoming">In arrivo</option>
-                  </select>
-                </label>
-              </div>
-
               <label className="block space-y-1 text-xs font-bold uppercase">
-                <span>Titolo Edizione</span>
+                <span>Anno della tua Smemo</span>
                 <input
-                  placeholder="es. Smemo 28 · Special Edition"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-normal"
+                  required
+                  type="number"
+                  min={1979}
+                  max={2027}
+                  value={coverYear}
+                  onChange={(e) => setCoverYear(e.target.value)}
+                  className="w-full rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-3 py-2 text-sm"
                 />
               </label>
 
-              <label className="block space-y-1 text-xs font-bold uppercase">
-                <span>Descrizione breve</span>
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase">Foto copertina reale</span>
                 <input
-                  placeholder="es. Progetti, viaggi e nuove idee"
-                  value={newTagline}
-                  onChange={(e) => setNewTagline(e.target.value)}
-                  className="w-full rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-3 py-2 text-sm font-normal"
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => void handleCoverFilePicked(e)}
                 />
-              </label>
 
-              <div className="space-y-1.5">
-                <span className="text-xs font-bold uppercase">Stile copertina</span>
-                <div className="grid grid-cols-5 gap-2">
-                  {(Object.keys(EDITION_COVER_STYLES) as EditionCoverStyle[]).map((styleKey) => {
-                    const meta = EDITION_COVER_STYLES[styleKey];
-                    return (
+                {coverDataUrl ? (
+                  <div className="flex items-center gap-3 rounded-xl border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-3">
+                    <img
+                      src={coverDataUrl}
+                      alt="Anteprima copertina scansionata"
+                      className="h-24 w-18 rounded border border-black/20 object-cover"
+                    />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        Copertina acquisita
+                      </span>
                       <button
-                        key={styleKey}
                         type="button"
-                        title={meta.label}
-                        onClick={() => setNewCoverStyle(styleKey)}
-                        className={cn(
-                          'flex h-10 items-center justify-center rounded-md border transition',
-                          meta.bgClass,
-                          newCoverStyle === styleKey
-                            ? 'border-[#111111] ring-2 ring-[#23B5D7]'
-                            : 'border-black/20'
-                        )}
+                        onClick={() => coverInputRef.current?.click()}
+                        className="rounded-md border border-[var(--smemo-border-strong)] px-3 py-1.5 text-xs font-bold uppercase"
                       >
-                        <span
-                          className="h-3 w-3 rounded-full border border-white/40"
-                          style={{ backgroundColor: meta.accentHex }}
-                        />
+                        Cambia foto
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={coverBusy}
+                    onClick={() => coverInputRef.current?.click()}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-4 py-6 text-xs font-bold uppercase text-[var(--smemo-text)] hover:border-[#FEC502]"
+                  >
+                    <ScanLine className="h-5 w-5 text-[#23B5D7]" />
+                    <span>{coverBusy ? 'Elaboro immagine...' : 'Scatta o carica copertina'}</span>
+                  </button>
+                )}
               </div>
+
+              {coverError && (
+                <p className="rounded-md border border-[#DA2222]/40 bg-[#DA2222]/10 px-3 py-1.5 text-xs font-semibold text-[#DA2222]">
+                  {coverError}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => setShowCoverModal(false)}
                 className="rounded-md border border-[var(--smemo-border-strong)] px-4 py-2 text-xs font-bold uppercase"
               >
                 Annulla
               </button>
               <button
                 type="submit"
-                className="smemo-pop-btn bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#111111]"
+                disabled={coverBusy || !coverDataUrl}
+                className="smemo-pop-btn bg-[#FEC502] px-4 py-2 text-xs font-black uppercase text-[#111111] disabled:opacity-50"
               >
-                Aggiungi
+                Salva in Archivio
               </button>
             </div>
           </form>

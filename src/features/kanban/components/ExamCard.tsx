@@ -5,6 +5,8 @@ import { Calendar, CheckCircle2, GripVertical, Trash2 } from 'lucide-react';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import { cn, daysUntil } from '@/shared/lib/utils';
 import { BrandBurst } from '@/shared/components/brand/BrandAssets';
+import { EntityLinksBar } from '@/shared/components/common/EntityLinksBar';
+import type { SectionId } from '@/shared/types/navigation';
 import { PRIORITY_META, type KanbanColumnConfig } from '../constants';
 
 interface ExamCardViewProps {
@@ -15,6 +17,7 @@ interface ExamCardViewProps {
   isOverlay?: boolean;
   onDelete?: (id: string) => void;
   onQuickMove?: (id: string, status: ExamStatus) => void;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
 export const ExamCardView: React.FC<ExamCardViewProps> = ({
@@ -25,6 +28,7 @@ export const ExamCardView: React.FC<ExamCardViewProps> = ({
   isOverlay,
   onDelete,
   onQuickMove,
+  onNavigate,
 }) => {
   const days = daysUntil(exam.examDate);
 
@@ -108,6 +112,17 @@ export const ExamCardView: React.FC<ExamCardViewProps> = ({
           </select>
         )}
       </div>
+
+      {!isOverlay && (
+        <div className="mt-2 border-t border-[var(--smemo-border-subtle)] pt-1.5">
+          <EntityLinksBar
+            compact
+            entityType="exams"
+            entityId={exam.id}
+            onNavigate={onNavigate}
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -119,6 +134,7 @@ interface SortableExamCardProps {
   gradeMax: number;
   onDelete: (id: string) => void;
   onQuickMove: (id: string, status: ExamStatus) => void;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
 export const SortableExamCard: React.FC<SortableExamCardProps> = ({
@@ -128,6 +144,7 @@ export const SortableExamCard: React.FC<SortableExamCardProps> = ({
   gradeMax,
   onDelete,
   onQuickMove,
+  onNavigate,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: exam.id,
@@ -157,6 +174,7 @@ export const SortableExamCard: React.FC<SortableExamCardProps> = ({
         gradeMax={gradeMax}
         onDelete={onDelete}
         onQuickMove={onQuickMove}
+        onNavigate={onNavigate}
       />
     </div>
   );

@@ -6,16 +6,24 @@ import { clearWorkspaceData } from '@/core/db/seed';
 import { localSearchIndex } from './searchService';
 import {
   createCalendarEvent,
+  createExam,
   createFlashcard,
   createNote,
+  createWhiteboard,
+  deleteCalendarEvent,
+  deleteExam,
   deleteNote,
   extractWikiLinks,
+  getLinksForEntity,
+  linkEntities,
   listActiveNotes,
+  listLinkableTargets,
   refreshSearchIndexFromDb,
   saveScannedPage,
   searchWorkspace,
   setEntityLocalOnly,
   softDeleteEntity,
+  unlinkEntityLink,
   updateNote,
 } from './workspaceService';
 
@@ -176,6 +184,93 @@ describe('workspaceService (Domain Layer, Dexie v6 Outbox, Soft Delete & Orama)'
 
     await deleteNote('n-a');
     expect(await db.entityLinks.count()).toBe(0);
+  });
+
+  it('collega bidirezionalmente tutti i moduli via linkEntities e listLinkableTargets (@ tag)', async () => {
+    const note = await createNote({
+      id: 'n-hub',
+      title: 'Appunti Analisi',
+      plainText: 'Preparazione orale',
+    });
+    const exam = await createExam({
+      id: 'ex-hub',
+      name: 'Esame Analisi 1',
+      professor: 'Rossi',
+      cfu: 9,
+      semester: '1° Sem',
+      status: 'studying',
+      grade: null,
+      cumLaude: false,
+      examDate: '2027-01-20',
+      priority: 'high',
+      notes: '',
+      order: 0,
+    });
+    const ev = await createCalendarEvent({
+      id: 'ev-hub',
+      title: 'Appello Analisi 1',
+      start: '2027-01-20 09:00',
+      end: '2027-01-20 12:00',
+      category: 'appello',
+      location: 'Aula Magna',
+      description: '',
+    });
+    const wb = await createWhiteboard({
+      id: 'wb-hub',
+      title: 'Schema Derivate',
+      course: 'Analisi',
+      sceneJson: '{}',
+    });
+
+    // Collega Nota -> Obiettivo, Evento e Lavagna (deduplica link inversi)
+    await linkEntities('notes', note.id, 'exams', exam.id, exam.name);
+    await linkEntities('exams', exam.id, 'notes', note.id, note.title); // duplicato inverso: non raddoppia
+    await linkEntities('notes', note.id, 'calendarEvents', ev.id, ev.title);
+    await linkEntities('notes', note.id, 'whiteboards', wb.id, wb.title);
+
+    const noteLinks = await getLinksForEntity('notes', note.id);
+    expect(noteLinks).toHaveLength(3);
+    expect(noteLinks.every((l) => l.direction === 'out')).toBe(true);
+
+    // Vice versa: dall'esame si vede subito la nota come backlink 'in'
+    const examLinks = await getLinksForEntity('exams', exam.id);
+    expect(examLinks).toHaveLength(1);
+    expect(examLinks[0].direction).toBe('in');
+    expect(examLinks[0].target.entityType).toBe('notes');
+    expect(examLinks[0].target.title).toBe('Appunti Analisi');
+
+    // Catalogo @ picker esclude l'entità corrente e trova gli altri moduli
+    const targets = await listLinkableTargets('Analisi', {
+      entityType: 'notes',
+      entityId: note.id,
+    });
+    expect(targets.map((t) => t.entityType).sort()).toEqual([
+      'calendarEvents',
+      'exams',
+      'whiteboards',
+    ]);
+
+    // Soft-delete dell'evento rimuove subito il collegamento dalla nota
+    await deleteCalendarEvent(ev.id);
+    expect(await getLinksForEntity('notes', note.id)).toHaveLength(2);
+
+    // Unlink manuale rimuove il collegamento da entrambi i lati
+    const wbLink = (await getLinksForEntity('notes', note.id)).find(
+      (l) => l.target.entityType === 'whiteboards'
+    );
+    expect(wbLink).toBeDefined();
+    await unlinkEntityLink(wbLink!.linkId);
+    expect(await getLinksForEntity('notes', note.id)).toHaveLength(1);
+    expect(await getLinksForEntity('whiteboards', wb.id)).toHaveLength(0);
+
+    // Eliminazione dell'esame pulisce anche l'ultimo backlink e accoda 'delete' in outbox
+    await deleteExam(exam.id);
+    expect(await getLinksForEntity('notes', note.id)).toHaveLength(0);
+    const outbox = await db.syncOutbox.toArray();
+    expect(outbox.some((o) => o.entityType === 'entityLinks' && o.operation === 'upsert')).toBe(
+      true
+    );
+    expect(outbox.some((o) => o.entityType === 'exams' && o.operation === 'delete')).toBe(true);
   });
 
   it('migra correttamente un database legacy Dexie v5 alla v6 senza perdita dati', async () => {

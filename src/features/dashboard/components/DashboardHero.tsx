@@ -44,7 +44,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <SectionPrimaryCta label="Nuova Nota" icon={Plus} onClick={onCreateNote} />
+            <SectionPrimaryCta inlineOnly label="Nuova Nota" icon={Plus} onClick={onCreateNote} />
 
             <button
               type="button"

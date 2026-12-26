@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pin, Plus, Trash2 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { createQuickNote, deleteQuickNote, updateQuickNote } from '@/core/domain/workspaceService';
 import type { QuickNoteItem } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -29,12 +29,11 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
     e.preventDefault();
     if (!newPostIt.trim()) return;
     playSmemoSound('pop');
-    await db.quickNotes.add({
+    await createQuickNote({
       id: uid('qn'),
       text: newPostIt.trim(),
       color: postItColor,
       done: false,
-      createdAt: Date.now(),
     });
     setNewPostIt('');
   };
@@ -52,12 +51,12 @@ export const PostItBoard: React.FC<PostItBoardProps> = ({ quickNotes }) => {
     } else {
       playSmemoSound('pop');
     }
-    await db.quickNotes.update(id, { done: nextDone });
+    await updateQuickNote(id, { done: nextDone });
   };
 
   const deletePostIt = async (id: string) => {
     playSmemoSound('pop');
-    await db.quickNotes.delete(id);
+    await deleteQuickNote(id);
   };
 
   return (

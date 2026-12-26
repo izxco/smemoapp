@@ -350,6 +350,66 @@ body,
   animation: smemo-pop-in 0.42s var(--smemo-spring) both;
 }
 
+/* Bottom-sheet slider mobile all'80% dello schermo (GPU-accelerated) */
+@keyframes smemo-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.smemo-backdrop-in {
+  animation: smemo-backdrop-in 0.24s ease-out both;
+}
+
+@keyframes smemo-sheet-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.smemo-sheet-up {
+  animation: smemo-sheet-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Ingresso card a ventaglio: anima SOLO wrapper esterno senza sovrascrivere la rotazione */
+@keyframes smemo-fan-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.smemo-fan-in {
+  animation: smemo-fan-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Ingresso bolle orizzontali dal basso-destra */
+@keyframes smemo-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, 8px, 0) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.smemo-bubble-in {
+  animation: smemo-bubble-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 /* Oscillazione morbida cronometro attivo */
 @keyframes smemo-wiggle {
   0%, 100% {

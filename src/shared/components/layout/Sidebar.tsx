@@ -237,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="border-t border-current/10 px-4 py-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">
-                Copertina
+                Temi
               </span>
               <span
                 className={cn(
@@ -332,313 +332,338 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </aside>
       </div>
 
-      {/* Menu Mobile a Tutto Schermo (< lg) */}
+      {/* Menu Mobile: Bottom Sheet Slider all'80% dello schermo (< lg) */}
       {mobileOpen && (
         <div
+          className="fixed inset-0 z-[90] flex flex-col justify-end lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu completo SMEMO"
-          className="smemo-grid-bg fixed inset-0 z-[90] flex flex-col overflow-hidden text-[var(--smemo-text)] lg:hidden"
         >
-          {/* Intestazione full-screen */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-glass-bg)] px-4 pt-safe backdrop-blur-xl">
-            <SmemoWordmark variant={isDarkPage ? 'white' : 'black'} size="sm" />
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              aria-label="Chiudi menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text)] active:scale-95"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+          {/* Backdrop sfocato chiudibile con tap */}
+          <div
+            className="smemo-backdrop-in absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={onCloseMobile}
+          />
 
-          {/* Contenuto scrollabile full-screen */}
-          <div className="flex-1 space-y-6 overflow-y-auto p-4 pb-8">
-            {/* Barra ricerca rapida */}
-            <button
-              type="button"
-              onClick={() => {
-                onCloseMobile();
-                onOpenSearch();
-              }}
-              className={cn(
-                'smemo-glass-card flex w-full items-center gap-3 px-4 py-3 text-left text-sm !rounded-full',
-                isDarkPage ? 'text-zinc-300' : 'text-[var(--smemo-text-muted)]'
-              )}
-            >
-              <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">Cerca nel diario...</span>
-            </button>
+          {/* Slider 80% altezza */}
+          <div className="smemo-grid-bg smemo-sheet-up relative z-10 flex h-[80dvh] w-full flex-col overflow-hidden rounded-t-[30px] border-t border-[var(--smemo-border-strong)] text-[var(--smemo-text)] shadow-[0_-18px_48px_rgba(0,0,0,0.28)]">
+            {/* Drag handle + intestazione compatta */}
+            <div className="flex shrink-0 flex-col items-center border-b border-[var(--smemo-border-subtle)] bg-[var(--smemo-glass-bg)] px-4 pt-2.5 pb-3 backdrop-blur-xl">
+              <div className="mb-2 h-1.5 w-11 rounded-full bg-black/15 dark:bg-white/25" />
+              <div className="flex w-full items-center justify-between">
+                <SmemoWordmark variant={isDarkPage ? 'white' : 'black'} size="sm" />
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Chiudi menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-[var(--smemo-bg)] text-[var(--smemo-text)] active:scale-95"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
+            </div>
 
-            {/* 1. Carosello grande: 3 card verticali (Note · Obiettivi · Calendario) */}
-            {(() => {
-              const primaryIds: SectionId[] = ['appunti', 'kanban', 'calendario'];
-              const primaryItems = primaryIds
-                .map((id) => navItems.find((n) => n.id === id))
-                .filter((n): n is NavItemConfig => Boolean(n));
-              const shopItem = navItems.find((n) => n.id === 'shop');
-              const bubbleItems = navItems.filter(
-                (n) => !primaryIds.includes(n.id) && n.id !== 'shop'
-              );
+            {/* Contenuto scrollabile del bottom sheet */}
+            <div className="flex-1 space-y-5 overflow-y-auto px-4 pt-4 pb-8">
+              {/* Barra ricerca rapida */}
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobile();
+                  onOpenSearch();
+                }}
+                className={cn(
+                  'smemo-glass-card flex w-full items-center gap-3 !rounded-full px-4 py-2.5 text-left text-sm',
+                  isDarkPage ? 'text-zinc-300' : 'text-[var(--smemo-text-muted)]'
+                )}
+              >
+                <Search className="h-4 w-4 shrink-0" />
+                <span className="truncate">Cerca nel diario...</span>
+              </button>
 
-              return (
-                <>
-                  {primaryItems.length > 0 && (
-                    <div className="space-y-2.5">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                        In primo piano
-                      </div>
-                      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
-                        {primaryItems.map((item, idx) => {
-                          const isActive = !activeCustomSectionId && activeSection === item.id;
-                          const badge = getBadge(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                playSmemoSound('pop');
-                                onSelectSection(item.id);
-                                onCloseMobile();
-                              }}
-                              style={{ animationDelay: `${idx * 40}ms` }}
-                              className={cn(
-                                'smemo-pop-in smemo-spring-card relative flex h-[206px] w-[156px] shrink-0 snap-start flex-col justify-between overflow-hidden p-4 text-left',
-                                isActive
-                                  ? 'rounded-[26px] border border-[#111111]/15 bg-[#FEC502] text-[#111111] shadow-[0_10px_28px_rgba(254,197,2,0.34)]'
-                                  : 'smemo-glass-card !rounded-[26px] text-[var(--smemo-text)]'
-                              )}
-                            >
-                              <div className="flex w-full items-start justify-between">
-                                <ModuleStickerIcon section={item.id} className="h-14 w-14" />
-                                {badge && (
-                                  <ScallopedBadge
-                                    variant={badge.variant}
-                                    size="sm"
-                                    value={badge.text}
-                                    tilt={idx % 2 === 0 ? 'right' : 'left'}
-                                  />
-                                )}
-                              </div>
-                              <div className="space-y-1">
-                                <div className="font-display text-lg uppercase leading-tight">
-                                  {item.shortLabel}
-                                </div>
-                                <p
-                                  className={cn(
-                                    'line-clamp-3 text-[11px] leading-snug',
-                                    isActive
-                                      ? 'text-[#111111]/80'
-                                      : isDarkPage
-                                        ? 'text-zinc-400'
-                                        : 'text-[var(--smemo-text-muted)]'
-                                  )}
-                                >
-                                  {item.tagline}
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+              {/* 1. 3 card grandi in primo piano: centrate e leggermente inclinate a ventaglio */}
+              {(() => {
+                const primaryIds: SectionId[] = ['appunti', 'kanban', 'calendario'];
+                const primaryItems = primaryIds
+                  .map((id) => navItems.find((n) => n.id === id))
+                  .filter((n): n is NavItemConfig => Boolean(n));
+                const shopItem = navItems.find((n) => n.id === 'shop');
+                const bubbleItems = navItems.filter(
+                  (n) => !primaryIds.includes(n.id) && n.id !== 'shop'
+                );
+                const tiltClasses = [
+                  '-rotate-[4deg] translate-y-2',
+                  'rotate-0 -translate-y-1 z-10',
+                  'rotate-[4deg] translate-y-2',
+                ];
 
-                  {/* 2. Bolle circolari per le altre funzioni */}
-                  {bubbleItems.length > 0 && (
-                    <div className="space-y-3">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                        Strumenti rapidi
-                      </div>
-                      <div className="grid grid-cols-3 gap-x-3 gap-y-4">
-                        {bubbleItems.map((item, idx) => {
-                          const isActive = !activeCustomSectionId && activeSection === item.id;
-                          const badge = getBadge(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                playSmemoSound('pop');
-                                onSelectSection(item.id);
-                                onCloseMobile();
-                              }}
-                              style={{ animationDelay: `${idx * 35}ms` }}
-                              className="smemo-pop-in smemo-spring-press flex flex-col items-center gap-2 text-center"
-                            >
-                              <span
+                return (
+                  <>
+                    {primaryItems.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                          In primo piano
+                        </div>
+                        <div className="flex items-stretch justify-center gap-1.5 px-1 pt-2 pb-3 sm:gap-3">
+                          {primaryItems.map((item, idx) => {
+                            const isActive = !activeCustomSectionId && activeSection === item.id;
+                            const badge = getBadge(item.id);
+                            return (
+                              <div
+                                key={item.id}
+                                style={{ animationDelay: `${110 + idx * 70}ms` }}
                                 className={cn(
-                                  'relative flex h-[68px] w-[68px] items-center justify-center rounded-full transition',
-                                  isActive
-                                    ? 'border border-[#111111]/20 bg-[#FEC502] shadow-[0_8px_20px_rgba(254,197,2,0.34)]'
-                                    : 'smemo-glass-card !rounded-full'
+                                  'smemo-fan-in flex w-[31%] max-w-[144px] min-w-[100px]',
+                                  idx === 1 && 'z-10'
                                 )}
                               >
-                                <ModuleStickerIcon section={item.id} className="h-9 w-9" />
-                                {badge && (
-                                  <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#111111]/20 bg-[#E75792] px-1 text-[10px] font-bold text-white">
-                                    {badge.text}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="font-display text-[11px] font-bold uppercase tracking-wide text-[var(--smemo-text)]">
-                                {item.shortLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 3. Smemo Shop a parte */}
-                  {shopItem && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSmemoSound('pop');
-                        onSelectSection(shopItem.id);
-                        onCloseMobile();
-                      }}
-                      className={cn(
-                        'smemo-spring-card flex w-full items-center justify-between gap-3 p-4 text-left',
-                        !activeCustomSectionId && activeSection === shopItem.id
-                          ? 'rounded-[24px] border border-[#111111]/20 bg-[#FEC502] text-[#111111]'
-                          : 'smemo-glass-card smemo-glass-tint-yellow text-[var(--smemo-text)]'
-                      )}
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/15 bg-[#FEC502] text-[#111111]">
-                          <ShoppingBag className="h-6 w-6" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-display text-base uppercase leading-tight">
-                            {shopItem.label}
-                          </div>
-                          <p className="truncate text-xs text-[var(--smemo-text-muted)]">
-                            Store ufficiale smemoranda.it
-                          </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    playSmemoSound('pop');
+                                    onSelectSection(item.id);
+                                    onCloseMobile();
+                                  }}
+                                  className={cn(
+                                    'smemo-spring-card relative flex h-[176px] w-full flex-col justify-between overflow-hidden p-3 text-left transition-transform duration-300 ease-out hover:z-20 hover:rotate-0 hover:scale-[1.03] active:scale-[0.96]',
+                                    tiltClasses[idx] ?? 'rotate-0',
+                                    isActive
+                                      ? 'rounded-[24px] border border-[#111111]/15 bg-[#FEC502] text-[#111111] shadow-[0_10px_28px_rgba(254,197,2,0.34)]'
+                                      : 'smemo-glass-card !rounded-[24px] text-[var(--smemo-text)]'
+                                  )}
+                                >
+                                  <div className="flex w-full items-start justify-between">
+                                    <ModuleStickerIcon section={item.id} className="h-11 w-11" />
+                                    {badge && (
+                                      <ScallopedBadge
+                                        variant={badge.variant}
+                                        size="sm"
+                                        value={badge.text}
+                                        tilt={idx % 2 === 0 ? 'right' : 'left'}
+                                      />
+                                    )}
+                                  </div>
+                                  <div className="space-y-0.5">
+                                    <div className="font-display text-sm uppercase leading-tight">
+                                      {item.shortLabel}
+                                    </div>
+                                    <p
+                                      className={cn(
+                                        'line-clamp-2 text-[10px] leading-snug',
+                                        isActive
+                                          ? 'text-[#111111]/80'
+                                          : isDarkPage
+                                            ? 'text-zinc-400'
+                                            : 'text-[var(--smemo-text-muted)]'
+                                      )}
+                                    >
+                                      {item.tagline}
+                                    </p>
+                                  </div>
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[#111111] px-3 py-1 text-[10px] font-bold uppercase text-[#FEC502]">
-                        Apri
-                      </span>
-                    </button>
-                  )}
-                </>
-              );
-            })()}
+                    )}
 
-            {customSections.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                  Le tue sezioni
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {customSections.map((cs) => {
-                    const isActive = activeCustomSectionId === cs.id;
-                    return (
+                    {/* 2. Bolle circolari in carosello orizzontale su 1 sola fila */}
+                    {bubbleItems.length > 0 && (
+                      <div className="space-y-2.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                          Strumenti rapidi
+                        </div>
+                        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory flex-nowrap items-start gap-4 overflow-x-auto px-4 pb-2">
+                          {bubbleItems.map((item, idx) => {
+                            const isActive = !activeCustomSectionId && activeSection === item.id;
+                            const badge = getBadge(item.id);
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  playSmemoSound('pop');
+                                  onSelectSection(item.id);
+                                  onCloseMobile();
+                                }}
+                                style={{ animationDelay: `${180 + idx * 45}ms` }}
+                                className="smemo-bubble-in smemo-spring-press flex w-[72px] shrink-0 snap-start flex-col items-center gap-1.5 text-center"
+                              >
+                                <span
+                                  className={cn(
+                                    'relative flex h-[64px] w-[64px] items-center justify-center rounded-full transition',
+                                    isActive
+                                      ? 'border border-[#111111]/20 bg-[#FEC502] shadow-[0_8px_20px_rgba(254,197,2,0.34)]'
+                                      : 'smemo-glass-card !rounded-full'
+                                  )}
+                                >
+                                  <ModuleStickerIcon section={item.id} className="h-8 w-8" />
+                                  {badge && (
+                                    <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#111111]/20 bg-[#E75792] px-1 text-[10px] font-bold text-white">
+                                      {badge.text}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="font-display text-[10px] font-bold uppercase tracking-wide text-[var(--smemo-text)]">
+                                  {item.shortLabel}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 3. Smemo Shop a parte */}
+                    {shopItem && (
                       <button
-                        key={cs.id}
                         type="button"
                         onClick={() => {
                           playSmemoSound('pop');
-                          onSelectCustomSection(cs.id);
+                          onSelectSection(shopItem.id);
                           onCloseMobile();
                         }}
                         className={cn(
-                          'smemo-spring-card flex items-center gap-2.5 p-3.5 text-left',
-                          isActive
-                            ? 'rounded-[22px] border border-[#111111]/15 bg-[#FEC502] text-[#111111]'
-                            : 'smemo-glass-card text-[var(--smemo-text)]'
+                          'smemo-spring-card flex w-full items-center justify-between gap-3 p-4 text-left',
+                          !activeCustomSectionId && activeSection === shopItem.id
+                            ? 'rounded-[24px] border border-[#111111]/20 bg-[#FEC502] text-[#111111]'
+                            : 'smemo-glass-card smemo-glass-tint-yellow text-[var(--smemo-text)]'
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#111111]/15 bg-[#FEC502] text-[#111111]">
+                            <ShoppingBag className="h-6 w-6" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-display text-base uppercase leading-tight">
+                              {shopItem.label}
+                            </div>
+                            <p className="truncate text-xs text-[var(--smemo-text-muted)]">
+                              Store ufficiale smemoranda.it
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-[#111111] px-3 py-1 text-[10px] font-bold uppercase text-[#FEC502]">
+                          Apri
+                        </span>
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+
+              {customSections.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                    Le tue sezioni
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {customSections.map((cs) => {
+                      const isActive = activeCustomSectionId === cs.id;
+                      return (
+                        <button
+                          key={cs.id}
+                          type="button"
+                          onClick={() => {
+                            playSmemoSound('pop');
+                            onSelectCustomSection(cs.id);
+                            onCloseMobile();
+                          }}
+                          className={cn(
+                            'smemo-spring-card flex items-center gap-2.5 p-3.5 text-left',
+                            isActive
+                              ? 'rounded-[22px] border border-[#111111]/15 bg-[#FEC502] text-[#111111]'
+                              : 'smemo-glass-card text-[var(--smemo-text)]'
+                          )}
+                        >
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/15 text-lg"
+                            style={{ backgroundColor: cs.accentColor }}
+                          >
+                            {cs.emoji}
+                          </span>
+                          <span className="font-display truncate text-sm uppercase">
+                            {cs.title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Selettore Temi */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                    Temi
+                  </span>
+                  <BrandBurstTrio iconClassName="w-3.5 h-3.5" />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {SMEMO_THEMES.map((t) => {
+                    const selected = theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => onChangeTheme(t.id)}
+                        className={cn(
+                          'smemo-glass-card flex items-center gap-2.5 !rounded-2xl px-3 py-2.5 text-left transition',
+                          selected
+                            ? isDarkPage
+                              ? 'text-[#fafafa] ring-2 ring-[#FEC502]'
+                              : 'text-[#111111] ring-2 ring-[#111111]'
+                            : 'text-[var(--smemo-text)] opacity-85 hover:opacity-100'
                         )}
                       >
                         <span
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/15 text-lg"
-                          style={{ backgroundColor: cs.accentColor }}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-black/20"
+                          style={{ backgroundColor: t.swatchBg }}
                         >
-                          {cs.emoji}
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-black/15"
+                            style={{ backgroundColor: t.swatchAccent }}
+                          />
                         </span>
-                        <span className="font-display truncate text-sm uppercase">
-                          {cs.title}
-                        </span>
+                        <span className="truncate text-xs font-semibold">{t.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
-            )}
 
-            {/* Selettore Copertina */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--smemo-text-muted)]">
-                  Copertina SMEMO
-                </span>
-                <BrandBurstTrio iconClassName="w-3.5 h-3.5" />
+              {/* Azioni Profilo & Backup */}
+              <div className="grid grid-cols-2 gap-3 pb-safe">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCloseMobile();
+                    onOpenCustomize();
+                  }}
+                  className={cn(
+                    'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
+                  )}
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span>Profilo & Moduli</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCloseMobile();
+                    onOpenSettings();
+                  }}
+                  className={cn(
+                    'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
+                  )}
+                >
+                  <Settings className="h-4 w-4" />
+                  <span>Backup & Dati</span>
+                </button>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {SMEMO_THEMES.map((t) => {
-                  const selected = theme === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => onChangeTheme(t.id)}
-                      className={cn(
-                        'smemo-glass-card flex items-center gap-2.5 !rounded-2xl px-3 py-2.5 text-left transition',
-                        selected
-                          ? isDarkPage
-                            ? 'text-[#fafafa] ring-2 ring-[#FEC502]'
-                            : 'text-[#111111] ring-2 ring-[#111111]'
-                          : 'text-[var(--smemo-text)] opacity-85 hover:opacity-100'
-                      )}
-                    >
-                      <span
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-black/20"
-                        style={{ backgroundColor: t.swatchBg }}
-                      >
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-black/15"
-                          style={{ backgroundColor: t.swatchAccent }}
-                        />
-                      </span>
-                      <span className="truncate text-xs font-semibold">{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Azioni Profilo & Backup */}
-            <div className="grid grid-cols-2 gap-3 pb-safe">
-              <button
-                type="button"
-                onClick={() => {
-                  onCloseMobile();
-                  onOpenCustomize();
-                }}
-                className={cn(
-                  'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
-                )}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>Profilo & Moduli</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onCloseMobile();
-                  onOpenSettings();
-                }}
-                className={cn(
-                  'smemo-glass-card flex items-center justify-center gap-2 !rounded-full px-3 py-3 text-xs font-semibold text-[var(--smemo-text)]'
-                )}
-              >
-                <Settings className="h-4 w-4" />
-                <span>Backup & Dati</span>
-              </button>
             </div>
           </div>
         </div>

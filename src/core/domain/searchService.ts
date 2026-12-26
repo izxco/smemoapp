@@ -155,6 +155,6 @@ export class OramaSearchAdapter implements SearchIndexPort {
 
 /**
  * Shared singleton instance used by both `workspaceService` (for immediate
- * soft-delete eviction) and `CommandPalette` (for Ctrl+K local search).
+ * soft-delete eviction) and `SmemoCommandPalette` (for Ctrl+K local search).
  */
 export const localSearchIndex = new OramaSearchAdapter();

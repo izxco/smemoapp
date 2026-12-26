@@ -29,6 +29,11 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createExam,
+  deleteExam,
+  updateExam,
+} from '@/core/domain/workspaceService';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy, getLibrettoCopy } from '@/shared/data/profileCopy';
@@ -51,7 +56,7 @@ interface LibrettoModuleProps {
   studentLevel: StudentLevel;
 }
 
-export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
+export const SmemoLibrettoModule: React.FC<LibrettoModuleProps> = ({
   degreeTargetCfu,
   profileId,
   studentLevel,
@@ -95,17 +100,16 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
 
   const handleGradeChange = async (exam: ExamItem, value: string) => {
     if (!value) {
-      await db.exams.update(exam.id, { grade: null, cumLaude: false, status: 'studying' });
+      await updateExam(exam.id, { grade: null, cumLaude: false, status: 'studying' });
       return;
     }
     const raw = Number(value);
     if (Number.isNaN(raw)) return;
     const g = clampNumber(raw, copy.gradeMin, copy.gradeMax);
-    await db.exams.update(exam.id, {
+    await updateExam(exam.id, {
       grade: g,
       status: 'passed',
       cumLaude: copy.showLaude && g === 30 ? exam.cumLaude : false,
-      updatedAt: Date.now(),
     });
   };
 
@@ -163,7 +167,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
               {copy.showLaude && ex.grade === 30 && (
                 <button
                   type="button"
-                  onClick={() => db.exams.update(ex.id, { cumLaude: !ex.cumLaude })}
+                  onClick={() => void updateExam(ex.id, { cumLaude: !ex.cumLaude })}
                   className={cn(
                     'rounded-md border border-[#080808] px-1.5 py-1 text-[10px] font-black transition',
                     ex.cumLaude
@@ -195,7 +199,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
             type="button"
             onClick={() => {
               if (window.confirm(`Eliminare "${info.row.original.name}"?`)) {
-                db.exams.delete(info.row.original.id);
+                void deleteExam(info.row.original.id);
               }
             }}
             className="rounded-lg p-1.5 text-[var(--smemo-text-muted)] hover:bg-[#DA2222]/10 hover:text-[#DA2222]"
@@ -225,7 +229,7 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
     e.preventDefault();
     if (!quickName.trim()) return;
     const g = clampNumber(Number(quickGrade) || copy.defaultGrade, copy.gradeMin, copy.gradeMax);
-    await db.exams.add({
+    await createExam({
       id: uid('exam'),
       name: quickName.trim(),
       professor: '',
@@ -238,7 +242,6 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
       priority: 'low',
       notes: '',
       order: exams.length,
-      updatedAt: Date.now(),
     });
     setQuickName('');
   };

@@ -19,7 +19,7 @@ interface PlanUpgradeModalProps {
 const BASE_PERKS = [
   'Tutti i moduli core inclusi (Diario, Note, Lavagna, Bacheca, Libretto, Agenda, Timer, Ripasso)',
   'Smemo Archivio multi-anno e Smemo Scan inclusi',
-  'Tutte le 4 copertine tema (Classic, Giallo Pop, Blu Smemo, All Black)',
+  'Tutti i 4 temi (Bianco, Giallo, Navy, Nero)',
   'Backup completo .smemo.json 100% locale e offline',
 ];
 

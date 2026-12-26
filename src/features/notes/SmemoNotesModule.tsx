@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCreateBlockNote } from '@blocknote/react';
+import {
+  SuggestionMenuController,
+  useCreateBlockNote,
+  type DefaultReactSuggestionItem,
+} from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/core/fonts/inter.css';
 import '@blocknote/mantine/style.css';
 import {
   ArrowUpDown,
-  BookHeart,
   Check,
   ChevronLeft,
   Download,
-  FileText,
   Pin,
   Plus,
   ScanLine,
@@ -23,17 +25,27 @@ import {
   createNote,
   deleteNote,
   deleteScannedPage,
+  linkEntities,
+  listLinkableTargets,
   updateNote,
 } from '@/core/domain/workspaceService';
+import { EntityLinksBar } from '@/shared/components/common/EntityLinksBar';
+import type { SectionId } from '@/shared/types/navigation';
 import type { NotePage, ScannedPage } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
 import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
 import { PageScannerModal } from '@/features/scanner/PageScannerModal';
 import { ScanLightboxModal } from '@/features/scanner/ScanLightboxModal';
-import { DailyJournalCard } from '@/features/dashboard/components/DailyJournalCard';
 
-const EMOJI_CHOICES = ['💡', '📘', '🎨', '⚡', '🧠', '📝', '🔥', '📐', '🧪', '🎯'];
+const EMOJI_CHOICES = [
+  '💡', '📘', '🎨', '⚡', '🧠', '📝',
+  '🔥', '📐', '🧪', '🎯', '🚀', '✨',
+  '📚', '🎓', '💼', '🗓️', '✅', '⭐',
+  '🎧', '💻', '🔬', '🌍', '🎵', '📌',
+  '💬', '🧩', '🏆', '❤️', '🌱', '☕',
+  '📷', '🗂️', '🧭', '💭', '🔑', '🎁',
+];
 
 function extractPlainText(blocks: unknown[]): string {
   const parts: string[] = [];
@@ -131,11 +143,45 @@ const BlockNotePane: React.FC<BlockNotePaneProps> = ({
           editor={editor}
           theme={isDark ? 'dark' : 'light'}
           onChange={handleChange}
-        />
+        >
+          <SuggestionMenuController
+            triggerCharacter="@"
+            getItems={async (query): Promise<DefaultReactSuggestionItem[]> => {
+              const targets = await listLinkableTargets(query, {
+                entityType: 'notes',
+                entityId: note.id,
+              });
+              return targets.map((target) => ({
+                title: target.emoji ? `${target.emoji} ${target.title}` : target.title,
+                subtext: target.subtitle,
+                group: target.kindLabel,
+                badge: target.kindLabel,
+                onItemClick: () => {
+                  editor.insertInlineContent([
+                    {
+                      type: 'text',
+                      text: `@${target.title}`,
+                      styles: { bold: true },
+                    },
+                    ' ',
+                  ]);
+                  void linkEntities(
+                    'notes',
+                    note.id,
+                    target.entityType,
+                    target.entityId,
+                    target.title
+                  );
+                },
+              }));
+            }}
+          />
+        </BlockNoteView>
       </div>
       <div className="hidden items-center justify-between border-t border-[var(--smemo-border-subtle)] px-5 py-1.5 text-[11px] text-[var(--smemo-text-muted)] sm:flex">
         <span>
-          Digita <kbd className="rounded bg-black/8 px-1.5 py-0.5 font-bold dark:bg-white/12">/</kbd> per titoli, checklist, tabelle e blocchi
+          Digita <kbd className="rounded bg-black/8 px-1.5 py-0.5 font-bold dark:bg-white/12">/</kbd> per blocchi ·{' '}
+          <kbd className="rounded bg-black/8 px-1.5 py-0.5 font-bold dark:bg-white/12">@</kbd> per collegare note, obiettivi o eventi
         </span>
         <span>Salvataggio automatico locale</span>
       </div>
@@ -149,25 +195,22 @@ interface NotesModuleProps {
   isDark: boolean;
   mobileInitialView?: 'list' | 'editor';
   mobileViewNonce?: number;
+  onNavigate?: (section: SectionId, targetId?: string) => void;
 }
 
-export const NotesModule: React.FC<NotesModuleProps> = ({
+export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
   selectedNoteId,
   onSelectNoteId,
   isDark,
   mobileInitialView = 'list',
   mobileViewNonce = 0,
+  onNavigate,
 }) => {
   const notes =
     useLiveQuery(
       async () => (await db.notes.orderBy('updatedAt').reverse().toArray()).filter(isActiveRecord),
       []
     ) ?? [];
-  const journalCount =
-    useLiveQuery(
-      async () => (await db.journalEntries.toArray()).filter(isActiveRecord).length,
-      []
-    ) ?? 0;
   const allScans =
     useLiveQuery(
       async () =>
@@ -178,15 +221,35 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   const activeEditionYear =
     Number(settings.find((s) => s.key === 'activeEditionYear')?.value) || 2027;
 
-  const [subTab, setSubTab] = useState<'pages' | 'journal'>('pages');
   const [filter, setFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'alpha'>('recent');
   const [mobileView, setMobileView] = useState<'list' | 'editor'>(mobileInitialView);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [savedFlash, setSavedFlash] = useState(false);
   const exporterRef = useRef<(() => Promise<void>) | null>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!emojiPickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target as Node)) {
+        setEmojiPickerOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEmojiPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [emojiPickerOpen]);
 
   useEffect(() => {
     setMobileView(mobileInitialView);
@@ -262,7 +325,6 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       pinned: categoryFilter === 'PINNED',
     });
     onSelectNoteId(newNote.id);
-    setSubTab('pages');
     setMobileView('editor');
   };
 
@@ -290,65 +352,17 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-3 pb-8 lg:h-[calc(100dvh-115px)] lg:pb-0">
-      {/* Barra superiore unica e coerente: CTA primaria a sinistra + switch Pagine | Journaling */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SectionPrimaryCta
-            label="Nuova Nota"
-            icon={Plus}
-            onClick={() => void handleCreate()}
-          />
-          <div
-            role="tablist"
-            aria-label="Sotto-sezioni Smemo Note"
-            className="smemo-glass-card inline-flex items-center gap-1 !rounded-full p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'pages'}
-              onClick={() => {
-                playSmemoSound('pop');
-                setSubTab('pages');
-              }}
-              className={cn(
-                'smemo-spring-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase transition-colors',
-                subTab === 'pages'
-                  ? 'bg-[#111111] text-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
-                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
-              )}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>Pagine ({notes.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'journal'}
-              onClick={() => {
-                playSmemoSound('pop');
-                setSubTab('journal');
-              }}
-              className={cn(
-                'smemo-spring-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase transition-colors',
-                subTab === 'journal'
-                  ? 'bg-[#E75792] text-white'
-                  : 'text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)]'
-              )}
-            >
-              <BookHeart className="h-3.5 w-3.5" />
-              <span>Journaling ({journalCount})</span>
-            </button>
-          </div>
-        </div>
+      {/* CTA primaria (su mobile galleggia sopra la tab bar) */}
+      <div className="flex shrink-0 items-center justify-between gap-2.5">
+        <SectionPrimaryCta
+          label="Nuova Nota"
+          icon={Plus}
+          onClick={() => void handleCreate()}
+          hiddenOnMobile={mobileView === 'editor' || scannerOpen}
+        />
       </div>
 
-      {subTab === 'journal' ? (
-        <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto pb-8">
-          <DailyJournalCard />
-        </div>
-      ) : (
-        <div className="flex min-h-[calc(100dvh-225px)] flex-1 flex-col gap-3 lg:min-h-0 lg:flex-row lg:gap-4">
+      <div className="flex min-h-[calc(100dvh-225px)] flex-1 flex-col gap-3 lg:min-h-0 lg:flex-row lg:gap-4">
           {/* Colonna lista pagine riorganizzata (ricerca + filtri + ordinamento + anteprime) */}
           <aside
             className={cn(
@@ -494,17 +508,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                       {n.plainText || 'Pagina vuota · tocca per scrivere'}
                     </p>
 
-                    <div className="mt-1.5 flex items-center justify-between pl-7">
-                      <span
-                        className={cn(
-                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                          isSelected
-                            ? 'bg-black/10 text-[#111111]'
-                            : 'bg-black/[0.05] text-[var(--smemo-text-muted)] dark:bg-white/10'
-                        )}
-                      >
-                        {n.course || 'Generale'}
-                      </span>
+                    <div className="mt-1.5 flex items-center justify-end pl-7">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -542,10 +546,10 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
           >
             {activeNote ? (
               <>
-                {/* Header compatto: Back mobile + emoji/categoria + azioni unificate su una sola riga */}
+                {/* Header compatto: Back mobile + azioni sopra; [Emoji Picker + Titolo unico] sotto */}
                 <div className="space-y-3 border-b border-[var(--smemo-border-subtle)] px-4 py-3.5 sm:px-6">
                   <div className="flex flex-nowrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setMobileView('list')}
@@ -555,34 +559,8 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                         <span>Lista</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSmemoSound('pop');
-                          const nextIdx =
-                            (EMOJI_CHOICES.indexOf(activeNote.emoji) + 1) % EMOJI_CHOICES.length;
-                          void db.notes.update(activeNote.id, { emoji: EMOJI_CHOICES[nextIdx] });
-                        }}
-                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--smemo-border)] bg-white/60 text-xl transition hover:scale-105 dark:bg-white/[0.06]"
-                        title="Cambia icona pagina"
-                      >
-                        {activeNote.emoji}
-                      </button>
-
-                      <input
-                        value={activeNote.course}
-                        onChange={(e) =>
-                          void db.notes.update(activeNote.id, {
-                            course: e.target.value,
-                            updatedAt: Date.now(),
-                          })
-                        }
-                        placeholder="Categoria..."
-                        className="w-24 min-w-0 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 py-1 text-xs font-semibold text-[var(--smemo-text)] outline-none focus:border-[var(--smemo-ink)] sm:w-28 xl:w-36 dark:bg-white/[0.06]"
-                      />
-
                       {savedFlash && (
-                        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 xl:inline-flex dark:text-emerald-300">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                           <Check className="h-3 w-3" />
                           Salvato
                         </span>
@@ -608,7 +586,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                         type="button"
                         onClick={() => {
                           playSmemoSound('pop');
-                          void db.notes.update(activeNote.id, { pinned: !activeNote.pinned });
+                          void updateNote(activeNote.id, { pinned: !activeNote.pinned });
                         }}
                         className={cn(
                           'smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border transition',
@@ -645,16 +623,96 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
                     </div>
                   </div>
 
-                  <input
-                    value={activeNote.title}
-                    onChange={(e) =>
-                      void db.notes.update(activeNote.id, {
-                        title: e.target.value,
-                        updatedAt: Date.now(),
-                      })
-                    }
-                    placeholder="Titolo pagina..."
-                    className="font-display w-full bg-transparent text-2xl font-bold tracking-tight outline-none sm:text-3xl"
+                  {/* Riga unica: Emoji picker cliccabile + Titolo */}
+                  <div className="flex items-center gap-2.5">
+                    <div ref={emojiPickerRef} className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSmemoSound('pop');
+                          setCustomEmojiInput('');
+                          setEmojiPickerOpen((prev) => !prev);
+                        }}
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--smemo-border)] bg-white/60 text-2xl transition hover:scale-105 hover:border-[#FEC502] dark:bg-white/[0.06]"
+                        title="Scegli emoji"
+                        aria-label="Scegli emoji"
+                        aria-expanded={emojiPickerOpen}
+                      >
+                        {activeNote.emoji}
+                      </button>
+
+                      {emojiPickerOpen && (
+                        <div
+                          role="dialog"
+                          aria-label="Scegli emoji della nota"
+                          className="smemo-glass-card-strong absolute top-12 left-0 z-50 w-[264px] space-y-2.5 rounded-2xl p-3 shadow-2xl"
+                        >
+                          <div className="grid grid-cols-6 gap-1">
+                            {EMOJI_CHOICES.map((em) => (
+                              <button
+                                key={em}
+                                type="button"
+                                onClick={() => {
+                                  playSmemoSound('pop');
+                                  void updateNote(activeNote.id, { emoji: em });
+                                  setEmojiPickerOpen(false);
+                                }}
+                                className={cn(
+                                  'flex h-9 w-9 items-center justify-center rounded-lg text-lg transition hover:scale-110 hover:bg-[#FEC502]/30',
+                                  activeNote.emoji === em &&
+                                    'bg-[#FEC502]/45 ring-1 ring-[#111111]/30'
+                                )}
+                              >
+                                {em}
+                              </button>
+                            ))}
+                          </div>
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const trimmed = customEmojiInput.trim();
+                              if (!trimmed) return;
+                              playSmemoSound('pop');
+                              void updateNote(activeNote.id, { emoji: trimmed.slice(0, 8) });
+                              setCustomEmojiInput('');
+                              setEmojiPickerOpen(false);
+                            }}
+                            className="flex items-center gap-1.5 border-t border-[var(--smemo-border-subtle)] pt-2"
+                          >
+                            <input
+                              value={customEmojiInput}
+                              onChange={(e) => setCustomEmojiInput(e.target.value)}
+                              placeholder="Altra emoji..."
+                              className="min-w-0 flex-1 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-2.5 py-1 text-xs outline-none focus:border-[#FEC502]"
+                            />
+                            <button
+                              type="submit"
+                              className="rounded-lg bg-[#FEC502] px-2.5 py-1 text-[11px] font-bold text-[#111111]"
+                            >
+                              OK
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+
+                    <input
+                      value={activeNote.title}
+                      onChange={(e) =>
+                        void updateNote(activeNote.id, {
+                          title: e.target.value,
+                        })
+                      }
+                      placeholder="Titolo nota..."
+                      className="font-display min-w-0 flex-1 bg-transparent text-2xl font-bold tracking-tight outline-none sm:text-3xl"
+                    />
+                  </div>
+
+                  <EntityLinksBar
+                    compact
+                    entityType="notes"
+                    entityId={activeNote.id}
+                    onNavigate={onNavigate}
                   />
 
                   {activeNoteScans.length > 0 && (
@@ -729,7 +787,6 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
             onDelete={handleDeleteScan}
           />
         </div>
-      )}
     </div>
   );
 };

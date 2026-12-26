@@ -12,6 +12,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createFlashcard,
+  deleteFlashcard,
+  updateFlashcard,
+} from '@/core/domain/workspaceService';
+import { EntityLinksBar } from '@/shared/components/common/EntityLinksBar';
+import type { SectionId } from '@/shared/types/navigation';
 import type { FlashcardItem } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -79,7 +86,11 @@ interface LastReactionState {
   color: string;
 }
 
-export const FlashcardModule: React.FC = () => {
+interface FlashcardModuleProps {
+  onNavigate?: (section: SectionId, targetId?: string) => void;
+}
+
+export const SmemoFlashcardModule: React.FC<FlashcardModuleProps> = ({ onNavigate }) => {
   const cards =
     useLiveQuery(
       async () => (await db.flashcards.orderBy('dueAt').toArray()).filter(isActiveRecord),
@@ -167,7 +178,7 @@ export const FlashcardModule: React.FC = () => {
     setTintActive(true);
 
     const updated = rateFsrsCard(currentCard.cardJson, grade, previewMap.now);
-    await db.flashcards.update(currentCard.id, {
+    await updateFlashcard(currentCard.id, {
       cardJson: updated.cardJson,
       dueAt: updated.dueAt,
     });
@@ -181,14 +192,13 @@ export const FlashcardModule: React.FC = () => {
     playSmemoSound('pop');
     const now = Date.now();
     const empty = createEmptyCard(new Date(now - 1000));
-    await db.flashcards.add({
+    await createFlashcard({
       id: uid('fc'),
       deck: newDeck.trim() || 'Generale',
       front: newFront.trim(),
       back: newBack.trim(),
       cardJson: JSON.stringify(empty),
       dueAt: now - 1000,
-      createdAt: now,
     });
     setNewFront('');
     setNewBack('');
@@ -199,7 +209,7 @@ export const FlashcardModule: React.FC = () => {
     const now = Date.now() - 1000;
     await Promise.all(
       filteredCards.map((c) =>
-        db.flashcards.update(c.id, {
+        updateFlashcard(c.id, {
           cardJson: JSON.stringify(createEmptyCard(new Date(now))),
           dueAt: now,
         })
@@ -239,6 +249,7 @@ export const FlashcardModule: React.FC = () => {
             label="Nuova Scheda"
             icon={Plus}
             onClick={() => setTab('manage')}
+            hiddenOnMobile={tab === 'manage'}
           />
           <div className="smemo-glass-card flex items-center gap-1 !rounded-full p-1">
           <button
@@ -629,12 +640,18 @@ export const FlashcardModule: React.FC = () => {
                       </div>
                       <p className="text-sm font-extrabold">{c.front}</p>
                       <p className="text-xs text-[var(--smemo-text-muted)]">{c.back}</p>
+                      <EntityLinksBar
+                        compact
+                        entityType="flashcards"
+                        entityId={c.id}
+                        onNavigate={onNavigate}
+                      />
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         playSmemoSound('pop');
-                        db.flashcards.delete(c.id);
+                        void deleteFlashcard(c.id);
                       }}
                       className="smemo-spring-press rounded-lg p-1.5 text-[var(--smemo-text-muted)] hover:bg-[#DA2222]/10 hover:text-[#DA2222]"
                       title="Elimina scheda"

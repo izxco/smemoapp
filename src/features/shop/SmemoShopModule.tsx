@@ -101,7 +101,7 @@ interface ShopModuleProps {
   hideBranded?: boolean;
 }
 
-export const ShopModule: React.FC<ShopModuleProps> = ({ hideBranded = false }) => {
+export const SmemoShopModule: React.FC<ShopModuleProps> = ({ hideBranded = false }) => {
   const isDesktop = useIsDesktopViewport();
   const [userPreferredMode, setUserPreferredMode] = useState<ShopViewMode | null>(null);
   const viewMode: ShopViewMode = userPreferredMode ?? (isDesktop ? 'web' : 'vetrina');

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { deleteCustomSection, updateCustomSection } from '@/core/domain/workspaceService';
 import type { CustomSectionChecklistItem, CustomSectionDoc } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -19,7 +19,7 @@ function parseChecklist(raw: string): CustomSectionChecklistItem[] {
   }
 }
 
-export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
+export const SmemoCustomSectionModule: React.FC<CustomSectionModuleProps> = ({
   section,
   onDeleted,
 }) => {
@@ -56,10 +56,9 @@ export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
       title: (next.title ?? title).trim() || section.title,
       notesText: next.notesText ?? notes,
       checklistJson: JSON.stringify(next.checklist ?? items),
-      updatedAt: Date.now(),
     };
     saveTimerRef.current = window.setTimeout(async () => {
-      await db.customSections.update(section.id, payload);
+      await updateCustomSection(section.id, payload);
       setSaveState('saved');
     }, 350);
   };
@@ -72,9 +71,8 @@ export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
     const next = [...items, { id: uid('ci'), text, done: false }];
     setItems(next);
     setNewItemText('');
-    await db.customSections.update(section.id, {
+    await updateCustomSection(section.id, {
       checklistJson: JSON.stringify(next),
-      updatedAt: Date.now(),
     });
     setSaveState('saved');
   };
@@ -83,9 +81,8 @@ export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
     const next = items.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
     setItems(next);
     playSmemoSound('check');
-    await db.customSections.update(section.id, {
+    await updateCustomSection(section.id, {
       checklistJson: JSON.stringify(next),
-      updatedAt: Date.now(),
     });
     setSaveState('saved');
   };
@@ -94,9 +91,8 @@ export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
     const next = items.filter((item) => item.id !== id);
     setItems(next);
     playSmemoSound('pop');
-    await db.customSections.update(section.id, {
+    await updateCustomSection(section.id, {
       checklistJson: JSON.stringify(next),
-      updatedAt: Date.now(),
     });
     setSaveState('saved');
   };
@@ -106,7 +102,7 @@ export const CustomSectionModule: React.FC<CustomSectionModuleProps> = ({
       return;
     }
     playSmemoSound('pop');
-    await db.customSections.delete(section.id);
+    await deleteCustomSection(section.id);
     onDeleted();
   };
 
