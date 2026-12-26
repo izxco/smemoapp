@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Database,
   Download,
+  FileArchive,
   HardDrive,
   ShieldCheck,
   SlidersHorizontal,
@@ -15,14 +16,16 @@ import {
   db,
   exportWorkspaceBackup,
   importWorkspaceBackup,
+  isActiveRecord,
   setSetting,
 } from '@/core/db/database';
+import { exportNotesMarkdownZip } from '@/core/domain/portableExport';
 import { clearWorkspaceData } from '@/core/db/seed';
 import type { SmemoBackupPayload } from '@/core/db/types';
 import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
 import type { PlanTier } from '@/shared/data/plans';
 import { SmemoWordmark } from '@/shared/components/brand/BrandAssets';
-import { downloadTextFile } from '@/core/platform/fileDownload';
+import { downloadBinaryFile, downloadTextFile } from '@/core/platform/fileDownload';
 
 interface SettingsBackupModalProps {
   open: boolean;
@@ -70,17 +73,27 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   const counts = useLiveQuery(async () => {
     const [notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries, editions, scans] =
       await Promise.all([
-        db.notes.count(),
-        db.exams.count(),
-        db.whiteboards.count(),
-        db.calendarEvents.count(),
-        db.flashcards.count(),
-        db.quickNotes.count(),
-        db.journalEntries.count(),
-        db.editions.count(),
-        db.scannedPages.count(),
+        db.notes.toArray(),
+        db.exams.toArray(),
+        db.whiteboards.toArray(),
+        db.calendarEvents.toArray(),
+        db.flashcards.toArray(),
+        db.quickNotes.toArray(),
+        db.journalEntries.toArray(),
+        db.editions.toArray(),
+        db.scannedPages.toArray(),
       ]);
-    return { notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries, editions, scans };
+    return {
+      notes: notes.filter(isActiveRecord).length,
+      exams: exams.filter(isActiveRecord).length,
+      whiteboards: whiteboards.filter(isActiveRecord).length,
+      events: events.filter(isActiveRecord).length,
+      flashcards: flashcards.filter(isActiveRecord).length,
+      quickNotes: quickNotes.filter(isActiveRecord).length,
+      journalEntries: journalEntries.filter(isActiveRecord).length,
+      editions: editions.filter(isActiveRecord).length,
+      scans: scans.filter(isActiveRecord).length,
+    };
   }, []);
 
   if (!open) return null;
@@ -112,6 +125,21 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
         ? 'Backup completo .smemo.json scaricato!'
         : 'Backup leggero (senza scansioni) scaricato!'
     );
+  };
+
+  const handleExportMarkdownZip = async () => {
+    try {
+      const notes = await db.notes.toArray();
+      const { bytes, fileCount } = await exportNotesMarkdownZip(notes);
+      downloadBinaryFile(
+        `smemo-note-markdown-${new Date().toISOString().slice(0, 10)}.zip`,
+        bytes,
+        'application/zip'
+      );
+      notify(`Export Markdown (.zip) scaricato: ${fileCount} ${fileCount === 1 ? 'nota' : 'note'}!`);
+    } catch {
+      notify('Errore durante la creazione dello zip Markdown.');
+    }
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -318,8 +346,17 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
 
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
+                onClick={() => void handleExportMarkdownZip()}
                 className="flex items-center justify-center gap-2 rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-4 py-2.5 text-xs font-bold uppercase transition hover:border-[var(--smemo-ink)]"
+              >
+                <FileArchive className="h-4 w-4 text-[#E75792]" />
+                Esporta Note (.md .zip)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="flex items-center justify-center gap-2 rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-bg)] px-4 py-2.5 text-xs font-bold uppercase transition hover:border-[var(--smemo-ink)] sm:col-span-2"
               >
                 <Upload className="h-4 w-4 text-[#23B5D7]" />
                 Importa Backup JSON

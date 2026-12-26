@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import type {
   CalendarEventItem,
   CustomSectionDoc,
+  EntityLink,
   ExamItem,
   FlashcardItem,
   JournalEntry,
@@ -11,8 +12,17 @@ import type {
   SettingEntry,
   SmemoBackupPayload,
   SmemoEdition,
+  SyncOutboxEntry,
+  SyncStateEntry,
   WhiteboardDoc,
 } from './types';
+
+/**
+ * Restituisce true se un record non è stato marcato come soft-deleted.
+ */
+export function isActiveRecord<T extends { deletedAt?: number | null }>(row: T): boolean {
+  return row.deletedAt == null;
+}
 
 export class SmemoDB extends Dexie {
   notes!: Table<NotePage, string>;
@@ -26,9 +36,12 @@ export class SmemoDB extends Dexie {
   scannedPages!: Table<ScannedPage, string>;
   customSections!: Table<CustomSectionDoc, string>;
   settings!: Table<SettingEntry, string>;
+  syncOutbox!: Table<SyncOutboxEntry, number>;
+  syncState!: Table<SyncStateEntry, string>;
+  entityLinks!: Table<EntityLink, string>;
 
-  constructor() {
-    super('SmemoLocalDB');
+  constructor(dbName = 'SmemoLocalDB') {
+    super(dbName);
     this.version(1).stores({
       notes: 'id, title, course, pinned, updatedAt',
       exams: 'id, name, status, examDate, priority, order, updatedAt',
@@ -84,6 +97,56 @@ export class SmemoDB extends Dexie {
       customSections: 'id, order, updatedAt',
       settings: 'key',
     });
+    this.version(6)
+      .stores({
+        notes: 'id, title, course, pinned, updatedAt, deletedAt',
+        exams: 'id, name, status, examDate, priority, order, updatedAt, deletedAt',
+        whiteboards: 'id, title, course, updatedAt, deletedAt',
+        calendarEvents: 'id, start, category, updatedAt, deletedAt',
+        flashcards: 'id, deck, dueAt, createdAt, updatedAt, deletedAt',
+        quickNotes: 'id, done, createdAt, updatedAt, deletedAt',
+        journalEntries: 'date, mood, updatedAt, deletedAt',
+        editions: 'year, status, updatedAt, deletedAt',
+        scannedPages: 'id, date, editionYear, noteId, createdAt, updatedAt, deletedAt',
+        customSections: 'id, order, updatedAt, deletedAt',
+        settings: 'key',
+        syncOutbox: '++id, entityType, entityId, updatedAt',
+        syncState: 'key',
+        entityLinks: 'id, sourceType, sourceId, targetType, targetId',
+      })
+      .upgrade(async (tx) => {
+        const now = Date.now();
+        const tablesToBackfill: Array<{ name: string; fallbackKey?: 'createdAt' }> = [
+          { name: 'notes', fallbackKey: 'createdAt' },
+          { name: 'exams' },
+          { name: 'whiteboards' },
+          { name: 'calendarEvents' },
+          { name: 'flashcards', fallbackKey: 'createdAt' },
+          { name: 'quickNotes', fallbackKey: 'createdAt' },
+          { name: 'journalEntries' },
+          { name: 'editions' },
+          { name: 'scannedPages', fallbackKey: 'createdAt' },
+          { name: 'customSections', fallbackKey: 'createdAt' },
+        ];
+
+        for (const { name, fallbackKey } of tablesToBackfill) {
+          await tx
+            .table(name)
+            .toCollection()
+            .modify((record: Record<string, unknown>) => {
+              if (typeof record.updatedAt !== 'number') {
+                const fallbackVal = fallbackKey ? record[fallbackKey] : undefined;
+                record.updatedAt = typeof fallbackVal === 'number' ? fallbackVal : now;
+              }
+              if (typeof record.version !== 'number') {
+                record.version = 1;
+              }
+              if (record.deletedAt === undefined) {
+                record.deletedAt = null;
+              }
+            });
+        }
+      });
   }
 }
 
@@ -114,6 +177,7 @@ export async function exportWorkspaceBackup(options?: {
     editions,
     scannedPages,
     customSections,
+    entityLinks,
     settings,
   ] = await Promise.all([
     db.notes.toArray(),
@@ -126,6 +190,7 @@ export async function exportWorkspaceBackup(options?: {
     db.editions.toArray(),
     includeScans ? db.scannedPages.toArray() : Promise.resolve(undefined),
     db.customSections.orderBy('order').toArray(),
+    db.entityLinks.toArray(),
     db.settings.toArray(),
   ]);
 
@@ -144,6 +209,7 @@ export async function exportWorkspaceBackup(options?: {
       editions,
       ...(includeScans ? { scannedPages } : {}),
       customSections,
+      entityLinks,
       settings,
     },
   };
@@ -167,6 +233,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
       db.editions,
       db.scannedPages,
       db.customSections,
+      db.entityLinks,
+      db.syncOutbox,
       db.settings,
     ],
     async () => {
@@ -181,6 +249,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         db.editions.clear(),
         db.scannedPages.clear(),
         db.customSections.clear(),
+        db.entityLinks.clear(),
+        db.syncOutbox.clear(),
         db.settings.clear(),
       ]);
 
@@ -198,6 +268,8 @@ export async function importWorkspaceBackup(payload: SmemoBackupPayload): Promis
         await db.scannedPages.bulkAdd(payload.data.scannedPages);
       if (payload.data.customSections?.length)
         await db.customSections.bulkAdd(payload.data.customSections);
+      if (payload.data.entityLinks?.length)
+        await db.entityLinks.bulkAdd(payload.data.entityLinks);
       if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
       await db.settings.put({ key: 'seeded', value: 'true' });
     }

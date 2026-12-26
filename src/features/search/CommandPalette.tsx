@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
-import { create, insertMultiple, search } from '@orama/orama';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookOpen,
@@ -19,19 +18,14 @@ import {
   Sun,
   Timer,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
+import {
+  buildSearchDocuments,
+  localSearchIndex,
+} from '@/core/domain/searchService';
+import type { SearchDocument } from '@/core/ports/ports';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
 import { SmemoBulbIcon } from '@/shared/components/brand/BrandAssets';
-
-interface SearchDoc {
-  id: string;
-  kind: 'note' | 'exam' | 'whiteboard' | 'event' | 'flashcard';
-  title: string;
-  subtitle: string;
-  body: string;
-  section: SectionId;
-  targetId: string;
-}
 
 interface CommandPaletteProps {
   open: boolean;
@@ -71,13 +65,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onExportBackup,
 }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchDoc[]>([]);
+  const [results, setResults] = useState<SearchDocument[]>([]);
 
-  const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
-  const exams = useLiveQuery(() => db.exams.toArray(), []) ?? [];
-  const whiteboards = useLiveQuery(() => db.whiteboards.toArray(), []) ?? [];
-  const events = useLiveQuery(() => db.calendarEvents.toArray(), []) ?? [];
-  const flashcards = useLiveQuery(() => db.flashcards.toArray(), []) ?? [];
+  const notes = useLiveQuery(async () => (await db.notes.toArray()).filter(isActiveRecord), []) ?? [];
+  const exams = useLiveQuery(async () => (await db.exams.toArray()).filter(isActiveRecord), []) ?? [];
+  const whiteboards =
+    useLiveQuery(async () => (await db.whiteboards.toArray()).filter(isActiveRecord), []) ?? [];
+  const events =
+    useLiveQuery(async () => (await db.calendarEvents.toArray()).filter(isActiveRecord), []) ?? [];
+  const flashcards =
+    useLiveQuery(async () => (await db.flashcards.toArray()).filter(isActiveRecord), []) ?? [];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -98,80 +95,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     let cancelled = false;
 
     async function runOramaSearch() {
-      const docs: SearchDoc[] = [
-        ...notes.map((n) => ({
-          id: `note:${n.id}`,
-          kind: 'note' as const,
-          title: `${n.emoji} ${n.title}`,
-          subtitle: `Smemo Note · ${n.course}`,
-          body: `${n.title} ${n.course} ${n.plainText}`,
-          section: 'appunti' as const,
-          targetId: n.id,
-        })),
-        ...exams.map((e) => ({
-          id: `exam:${e.id}`,
-          kind: 'exam' as const,
-          title: e.name,
-          subtitle: `Smemo Bacheca · ${e.professor || e.semester}`,
-          body: `${e.name} ${e.professor} ${e.notes} ${e.semester}`,
-          section: 'kanban' as const,
-          targetId: e.id,
-        })),
-        ...whiteboards.map((w) => ({
-          id: `wb:${w.id}`,
-          kind: 'whiteboard' as const,
-          title: w.title,
-          subtitle: `Smemo Lavagna · ${w.course}`,
-          body: `${w.title} ${w.course}`,
-          section: 'lavagna' as const,
-          targetId: w.id,
-        })),
-        ...events.map((ev) => ({
-          id: `ev:${ev.id}`,
-          kind: 'event' as const,
-          title: ev.title,
-          subtitle: `Smemo Calendario · ${ev.start}`,
-          body: `${ev.title} ${ev.location} ${ev.description}`,
-          section: 'calendario' as const,
-          targetId: ev.id,
-        })),
-        ...flashcards.map((fc) => ({
-          id: `fc:${fc.id}`,
-          kind: 'flashcard' as const,
-          title: fc.front,
-          subtitle: `Smemo Ripasso · ${fc.deck}`,
-          body: `${fc.deck} ${fc.front} ${fc.back}`,
-          section: 'flashcard' as const,
-          targetId: fc.id,
-        })),
-      ];
+      const docs = buildSearchDocuments({ notes, exams, whiteboards, events, flashcards });
+      await localSearchIndex.indexAll(docs);
 
       if (!query.trim()) {
         if (!cancelled) setResults(docs.slice(0, 8));
         return;
       }
 
-      const oramaDb = create({
-        schema: {
-          id: 'string',
-          kind: 'string',
-          title: 'string',
-          subtitle: 'string',
-          body: 'string',
-          section: 'string',
-          targetId: 'string',
-        },
-      });
-
-      await insertMultiple(oramaDb, docs);
-      const found = await search(oramaDb, {
-        term: query.trim(),
-        limit: 12,
-        tolerance: 1,
-      });
+      const found = await localSearchIndex.search(query.trim(), 12);
 
       if (!cancelled) {
-        setResults(found.hits.map((h) => h.document as unknown as SearchDoc));
+        setResults(found);
       }
     }
 
@@ -183,7 +118,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   if (!open) return null;
 
-  const iconForKind = (kind: SearchDoc['kind']) => {
+  const iconForKind = (kind: SearchDocument['kind']) => {
     switch (kind) {
       case 'note':
         return <FileText className="h-4 w-4 text-[#23B5D7]" />;

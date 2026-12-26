@@ -18,7 +18,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
+import {
+  createNote,
+  deleteNote,
+  deleteScannedPage,
+  updateNote,
+} from '@/core/domain/workspaceService';
 import type { NotePage, ScannedPage } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -152,9 +158,22 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   mobileInitialView = 'list',
   mobileViewNonce = 0,
 }) => {
-  const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), []) ?? [];
-  const journalCount = useLiveQuery(() => db.journalEntries.count(), []) ?? 0;
-  const allScans = useLiveQuery(() => db.scannedPages.orderBy('createdAt').reverse().toArray(), []) ?? [];
+  const notes =
+    useLiveQuery(
+      async () => (await db.notes.orderBy('updatedAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
+  const journalCount =
+    useLiveQuery(
+      async () => (await db.journalEntries.toArray()).filter(isActiveRecord).length,
+      []
+    ) ?? 0;
+  const allScans =
+    useLiveQuery(
+      async () =>
+        (await db.scannedPages.orderBy('createdAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
   const activeEditionYear =
     Number(settings.find((s) => s.key === 'activeEditionYear')?.value) || 2027;
@@ -231,10 +250,9 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   };
 
   const handleCreate = async () => {
-    const now = Date.now();
     const defaultCategory =
       categoryFilter !== 'ALL' && categoryFilter !== 'PINNED' ? categoryFilter : 'Generale';
-    const newNote: NotePage = {
+    const newNote = await createNote({
       id: uid('note'),
       title: 'Nuova Nota',
       emoji: EMOJI_CHOICES[Math.floor(Math.random() * EMOJI_CHOICES.length)],
@@ -242,10 +260,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       blocksJson: JSON.stringify([{ type: 'paragraph', content: '' }]),
       plainText: '',
       pinned: categoryFilter === 'PINNED',
-      createdAt: now,
-      updatedAt: now,
-    };
-    await db.notes.add(newNote);
+    });
     onSelectNoteId(newNote.id);
     setSubTab('pages');
     setMobileView('editor');
@@ -253,9 +268,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Eliminare questa pagina di appunti?')) return;
-    const linkedScans = allScans.filter((s) => s.noteId === id);
-    await Promise.all(linkedScans.map((s) => db.scannedPages.update(s.id, { noteId: undefined })));
-    await db.notes.delete(id);
+    await deleteNote(id);
     if (selectedNoteId === id) {
       const remaining = notes.filter((n) => n.id !== id);
       onSelectNoteId(remaining[0]?.id ?? null);
@@ -266,12 +279,12 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   const handleDeleteScan = async (scanId: string) => {
     if (!window.confirm('Eliminare questa pagina scansionata?')) return;
     playSmemoSound('pop');
-    await db.scannedPages.delete(scanId);
+    await deleteScannedPage(scanId);
     setLightboxScan(null);
   };
 
   const handleSaveContent = async (id: string, blocksJson: string, plainText: string) => {
-    await db.notes.update(id, { blocksJson, plainText, updatedAt: Date.now() });
+    await updateNote(id, { blocksJson, plainText });
     triggerSavedFlash();
   };
 

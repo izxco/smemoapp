@@ -11,7 +11,7 @@ import {
 } from '@schedule-x/calendar';
 import '@schedule-x/theme-default/dist/index.css';
 import { BookMarked, CalendarPlus, MapPin, Trash2, X } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import type { CalendarCategory, CalendarEventItem } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getCalendarCopy } from '@/shared/data/profileCopy';
@@ -58,7 +58,11 @@ export const CalendarModule: React.FC<CalendarModuleProps> = ({
   studentLevel,
 }) => {
   const copy = useMemo(() => getCalendarCopy(profileId, studentLevel), [profileId, studentLevel]);
-  const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
+  const events =
+    useLiveQuery(
+      async () => (await db.calendarEvents.orderBy('start').toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const [showModal, setShowModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
   const [paperFilterOnly, setPaperFilterOnly] = useState(false);

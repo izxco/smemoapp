@@ -10,7 +10,8 @@ import {
   ScanLine,
   Trash2,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
+import { deleteScannedPage } from '@/core/domain/workspaceService';
 import type { JournalMood, ScannedPage } from '@/core/db/types';
 import { cn } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -39,15 +40,19 @@ export const DailyJournalCard: React.FC = () => {
   const todayIso = useMemo(() => toLocalIsoDate(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
 
-  const allEntries = useLiveQuery(
-    () => db.journalEntries.orderBy('date').reverse().toArray(),
-    []
-  ) ?? [];
+  const allEntries =
+    useLiveQuery(
+      async () =>
+        (await db.journalEntries.orderBy('date').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
 
-  const allScans = useLiveQuery(
-    () => db.scannedPages.orderBy('createdAt').reverse().toArray(),
-    []
-  ) ?? [];
+  const allScans =
+    useLiveQuery(
+      async () =>
+        (await db.scannedPages.orderBy('createdAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
 
   const dayScans = useMemo(
     () => allScans.filter((s) => s.date === selectedDate && !s.noteId),
@@ -60,7 +65,7 @@ export const DailyJournalCard: React.FC = () => {
   const handleDeleteScan = async (scanId: string) => {
     if (!window.confirm('Eliminare questa pagina scansionata?')) return;
     playSmemoSound('pop');
-    await db.scannedPages.delete(scanId);
+    await deleteScannedPage(scanId);
     setLightboxScan(null);
   };
 

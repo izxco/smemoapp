@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download } from 'lucide-react';
-import { db, exportWorkspaceBackup, setSetting } from '@/core/db/database';
+import { db, exportWorkspaceBackup, isActiveRecord, setSetting } from '@/core/db/database';
 import { ensureInitialized } from '@/core/db/seed';
 import type { SmemoThemeId } from '@/shared/data/brandCopy';
 import {
@@ -128,7 +128,11 @@ export function App() {
   }, []);
 
   const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
-  const customSections = useLiveQuery(() => db.customSections.orderBy('order').toArray(), []) ?? [];
+  const customSections =
+    useLiveQuery(
+      async () => (await db.customSections.orderBy('order').toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const theme = (settings.find((s) => s.key === 'theme')?.value as SmemoThemeId) || 'classic';
   const rawProfileId = settings.find((s) => s.key === 'profileId')?.value;
   const studentLevel = getStudentLevel(settings.find((s) => s.key === 'studentLevel')?.value);
@@ -206,13 +210,13 @@ export function App() {
   const dueFlashcardsCount =
     useLiveQuery(async () => {
       const all = await db.flashcards.toArray();
-      return all.filter((f) => f.dueAt <= Date.now()).length;
+      return all.filter((f) => isActiveRecord(f) && f.dueAt <= Date.now()).length;
     }, []) ?? 0;
 
   const activeExamsCount =
     useLiveQuery(async () => {
       const all = await db.exams.toArray();
-      return all.filter((e) => e.status !== 'passed').length;
+      return all.filter((e) => isActiveRecord(e) && e.status !== 'passed').length;
     }, []) ?? 0;
 
   const handleChangeTheme = async (next: SmemoThemeId) => {

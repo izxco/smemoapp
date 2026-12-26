@@ -147,6 +147,8 @@ export async function clearWorkspaceData(): Promise<void> {
       db.editions,
       db.scannedPages,
       db.customSections,
+      db.entityLinks,
+      db.syncOutbox,
     ],
     async () => {
       await Promise.all([
@@ -160,6 +162,8 @@ export async function clearWorkspaceData(): Promise<void> {
         db.editions.clear(),
         db.scannedPages.clear(),
         db.customSections.clear(),
+        db.entityLinks.clear(),
+        db.syncOutbox.clear(),
       ]);
     }
   );

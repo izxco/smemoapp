@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { db, setSetting } from '@/core/db/database';
+import { db, isActiveRecord, setSetting } from '@/core/db/database';
 import type {
   EditionCoverStyle,
   EditionStatus,
@@ -63,12 +63,20 @@ export const ArchiveModule: React.FC<ArchiveModuleProps> = ({
   onNavigate,
   hideBranded = false,
 }) => {
-  const dbEditions = useLiveQuery(() => db.editions.orderBy('year').toArray(), []);
-  const journalEntries = useLiveQuery(() => db.journalEntries.toArray(), []) ?? [];
-  const notes = useLiveQuery(() => db.notes.toArray(), []) ?? [];
-  const calendarEvents = useLiveQuery(() => db.calendarEvents.toArray(), []) ?? [];
-  const whiteboards = useLiveQuery(() => db.whiteboards.toArray(), []) ?? [];
-  const scannedPages = useLiveQuery(() => db.scannedPages.toArray(), []) ?? [];
+  const dbEditions = useLiveQuery(
+    async () => (await db.editions.orderBy('year').toArray()).filter(isActiveRecord),
+    []
+  );
+  const journalEntries =
+    useLiveQuery(async () => (await db.journalEntries.toArray()).filter(isActiveRecord), []) ?? [];
+  const notes =
+    useLiveQuery(async () => (await db.notes.toArray()).filter(isActiveRecord), []) ?? [];
+  const calendarEvents =
+    useLiveQuery(async () => (await db.calendarEvents.toArray()).filter(isActiveRecord), []) ?? [];
+  const whiteboards =
+    useLiveQuery(async () => (await db.whiteboards.toArray()).filter(isActiveRecord), []) ?? [];
+  const scannedPages =
+    useLiveQuery(async () => (await db.scannedPages.toArray()).filter(isActiveRecord), []) ?? [];
   const settings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
 
   const editions = useMemo(

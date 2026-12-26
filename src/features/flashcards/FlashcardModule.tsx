@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import type { FlashcardItem } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { playSmemoSound } from '@/core/platform/smemoSounds';
@@ -80,7 +80,11 @@ interface LastReactionState {
 }
 
 export const FlashcardModule: React.FC = () => {
-  const cards = useLiveQuery(() => db.flashcards.orderBy('dueAt').toArray(), []) ?? [];
+  const cards =
+    useLiveQuery(
+      async () => (await db.flashcards.orderBy('dueAt').toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const [selectedDeck, setSelectedDeck] = useState<string>('ALL');
   const [revealed, setRevealed] = useState(false);
   const [tab, setTab] = useState<'study' | 'manage'>('study');

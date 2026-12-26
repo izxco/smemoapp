@@ -31,6 +31,7 @@
     "cmdk": "^1.1.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^0.511.0",
     "motion": "^12.12.1",
     "preact": "^10.25.4",

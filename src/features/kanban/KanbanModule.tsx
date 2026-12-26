@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy } from '@/shared/data/profileCopy';
@@ -45,7 +45,11 @@ export const KanbanModule: React.FC<KanbanModuleProps> = ({ profileId, studentLe
     [copy]
   );
 
-  const exams = useLiveQuery(() => db.exams.orderBy('order').toArray(), []) ?? [];
+  const exams =
+    useLiveQuery(
+      async () => (await db.exams.orderBy('order').toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [gradePromptExam, setGradePromptExam] = useState<ExamItem | null>(null);

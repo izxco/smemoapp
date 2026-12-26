@@ -1,7 +1,11 @@
+import type { SyncEntityTable, SyncOutboxEntry, SyncStateEntry, SyncableMeta } from '@/core/ports/ports';
+
+export type { SyncEntityTable, SyncOutboxEntry, SyncStateEntry, SyncableMeta };
+
 export type ExamStatus = 'todo' | 'studying' | 'booked' | 'passed';
 export type ExamPriority = 'low' | 'medium' | 'high';
 
-export interface NotePage {
+export interface NotePage extends SyncableMeta {
   id: string;
   title: string;
   emoji: string;
@@ -13,7 +17,7 @@ export interface NotePage {
   updatedAt: number;
 }
 
-export interface ExamItem {
+export interface ExamItem extends SyncableMeta {
   id: string;
   name: string;
   professor: string;
@@ -29,7 +33,7 @@ export interface ExamItem {
   updatedAt: number;
 }
 
-export interface WhiteboardDoc {
+export interface WhiteboardDoc extends SyncableMeta {
   id: string;
   title: string;
   course: string;
@@ -39,7 +43,7 @@ export interface WhiteboardDoc {
 
 export type CalendarCategory = 'lezione' | 'appello' | 'studio' | 'scadenza';
 
-export interface CalendarEventItem {
+export interface CalendarEventItem extends SyncableMeta {
   id: string;
   title: string;
   start: string; // YYYY-MM-DD HH:mm
@@ -53,7 +57,7 @@ export interface CalendarEventItem {
 
 export type JournalMood = 'great' | 'energy' | 'calm' | 'stressed' | 'tired' | 'thoughtful';
 
-export interface JournalEntry {
+export interface JournalEntry extends SyncableMeta {
   date: string; // YYYY-MM-DD (chiave primaria giornaliera)
   mood: JournalMood;
   content: string;
@@ -65,7 +69,7 @@ export interface JournalEntry {
 export type EditionCoverStyle = 'all-black' | 'giallo-pop' | 'blu-smemo' | 'rosa-pop' | 'classic';
 export type EditionStatus = 'archived' | 'active' | 'upcoming';
 
-export interface SmemoEdition {
+export interface SmemoEdition extends SyncableMeta {
   year: number; // chiave primaria (es. 2026, 2027, 2028)
   title: string;
   tagline: string;
@@ -77,7 +81,7 @@ export interface SmemoEdition {
   updatedAt: number;
 }
 
-export interface FlashcardItem {
+export interface FlashcardItem extends SyncableMeta {
   id: string;
   deck: string;
   front: string;
@@ -87,7 +91,7 @@ export interface FlashcardItem {
   createdAt: number;
 }
 
-export interface QuickNoteItem {
+export interface QuickNoteItem extends SyncableMeta {
   id: string;
   text: string;
   color: 'yellow' | 'blue' | 'red' | 'white';
@@ -102,14 +106,16 @@ export interface SettingEntry {
 
 export type ScanFilterMode = 'original' | 'clean' | 'bw';
 
-export interface ScannedPage {
+export interface ScannedPage extends SyncableMeta {
   id: string;
   date: string; // YYYY-MM-DD
   editionYear: number; // es. 2026, 2027 (collegato a Smemo Archivio)
   noteId?: string; // collegato opzionalmente a Smemo Note
   title: string;
   paperRef?: string;
-  dataUrl: string; // WebP/JPEG compresso (max ~1500px)
+  dataUrl: string; // WebP/JPEG compresso (max ~1500px) — escluso dal payload JSON di sync
+  /** Chiave oggetto opaca su storage S3-compatibile (mai URL assoluto del provider). */
+  remoteObjectKey?: string;
   mimeType: 'image/webp' | 'image/jpeg';
   width: number;
   height: number;
@@ -124,7 +130,7 @@ export interface CustomSectionChecklistItem {
   done: boolean;
 }
 
-export interface CustomSectionDoc {
+export interface CustomSectionDoc extends SyncableMeta {
   id: string;
   title: string;
   emoji: string;
@@ -134,6 +140,16 @@ export interface CustomSectionDoc {
   order: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface EntityLink {
+  id: string;
+  sourceType: SyncEntityTable;
+  sourceId: string;
+  targetType: SyncEntityTable;
+  targetId: string;
+  label?: string;
+  createdAt: number;
 }
 
 export interface SmemoBackupPayload {
@@ -151,6 +167,7 @@ export interface SmemoBackupPayload {
     editions?: SmemoEdition[];
     scannedPages?: ScannedPage[];
     customSections?: CustomSectionDoc[];
+    entityLinks?: EntityLink[];
     settings: SettingEntry[];
   };
 }

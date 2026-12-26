@@ -28,7 +28,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import type { ExamItem, ExamStatus } from '@/core/db/types';
 import type { ProfilePresetId, StudentLevel } from '@/shared/data/profiles';
 import { getKanbanCopy, getLibrettoCopy } from '@/shared/data/profileCopy';
@@ -63,7 +63,8 @@ export const LibrettoModule: React.FC<LibrettoModuleProps> = ({
   );
   const isSuperiori = profileId === 'studente' && studentLevel === 'superiori';
 
-  const exams = useLiveQuery(() => db.exams.toArray(), []) ?? [];
+  const exams =
+    useLiveQuery(async () => (await db.exams.toArray()).filter(isActiveRecord), []) ?? [];
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [simGrade, setSimGrade] = useState(String(copy.defaultGrade));

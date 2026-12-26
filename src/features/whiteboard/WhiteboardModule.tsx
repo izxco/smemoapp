@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { PenTool, Plus, Trash2 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import type { WhiteboardDoc } from '@/core/db/types';
 import { cn, uid } from '@/shared/lib/utils';
 import { SectionPrimaryCta } from '@/shared/components/common/SectionPrimaryCta';
@@ -19,7 +19,12 @@ export const WhiteboardModule: React.FC<WhiteboardModuleProps> = ({
   onSelectBoardId,
   isDark,
 }) => {
-  const boards = useLiveQuery(() => db.whiteboards.orderBy('updatedAt').reverse().toArray(), []) ?? [];
+  const boards =
+    useLiveQuery(
+      async () =>
+        (await db.whiteboards.orderBy('updatedAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const activeBoard = boards.find((b) => b.id === selectedBoardId) ?? boards[0] ?? null;
 
   const saveTimerRef = useRef<number | null>(null);

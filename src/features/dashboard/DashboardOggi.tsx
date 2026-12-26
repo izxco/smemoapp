@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   Timer,
 } from 'lucide-react';
-import { db } from '@/core/db/database';
+import { db, isActiveRecord } from '@/core/db/database';
 import { daysUntil } from '@/shared/lib/utils';
 import type { NavItemConfig, SectionId } from '@/shared/types/navigation';
 import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
@@ -58,14 +58,31 @@ export const DashboardOggi: React.FC<DashboardOggiProps> = ({
   onOpenSearch,
   onOpenCustomize,
 }) => {
-  const exams = useLiveQuery(() => db.exams.toArray(), []) ?? [];
-  const allNotes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray(), []) ?? [];
+  const exams =
+    useLiveQuery(async () => (await db.exams.toArray()).filter(isActiveRecord), []) ?? [];
+  const allNotes =
+    useLiveQuery(
+      async () => (await db.notes.orderBy('updatedAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
   const notes = useMemo(() => allNotes.slice(0, 4), [allNotes]);
-  const whiteboards = useLiveQuery(() => db.whiteboards.toArray(), []) ?? [];
-  const quickNotes = useLiveQuery(() => db.quickNotes.orderBy('createdAt').reverse().toArray(), []) ?? [];
-  const flashcards = useLiveQuery(() => db.flashcards.toArray(), []) ?? [];
-  const events = useLiveQuery(() => db.calendarEvents.orderBy('start').toArray(), []) ?? [];
-  const editions = useLiveQuery(() => db.editions.toArray(), []) ?? [];
+  const whiteboards =
+    useLiveQuery(async () => (await db.whiteboards.toArray()).filter(isActiveRecord), []) ?? [];
+  const quickNotes =
+    useLiveQuery(
+      async () =>
+        (await db.quickNotes.orderBy('createdAt').reverse().toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
+  const flashcards =
+    useLiveQuery(async () => (await db.flashcards.toArray()).filter(isActiveRecord), []) ?? [];
+  const events =
+    useLiveQuery(
+      async () => (await db.calendarEvents.orderBy('start').toArray()).filter(isActiveRecord),
+      []
+    ) ?? [];
+  const editions =
+    useLiveQuery(async () => (await db.editions.toArray()).filter(isActiveRecord), []) ?? [];
 
   const totalItems =
     exams.length + allNotes.length + whiteboards.length + flashcards.length + events.length + quickNotes.length;
