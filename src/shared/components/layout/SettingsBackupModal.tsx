@@ -1,11 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   CheckCircle2,
+  Cloud,
   Database,
   Download,
   FileArchive,
   HardDrive,
+  RefreshCw,
+  RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
@@ -20,6 +23,13 @@ import {
   setSetting,
 } from '@/core/db/database';
 import { exportNotesMarkdownZip } from '@/core/domain/portableExport';
+import {
+  getSyncConfig,
+  getSyncStatusSnapshot,
+  resetSyncCursor,
+  runSyncCycle,
+  saveSyncConfig,
+} from '@/core/sync/syncEngine';
 import { clearWorkspaceData } from '@/core/db/seed';
 import type { SmemoBackupPayload } from '@/core/db/types';
 import type { ProfilePreset, StudentLevel } from '@/shared/data/profiles';
@@ -67,8 +77,27 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
   const [nameInput, setNameInput] = useState(studentName);
   const [cfuInput, setCfuInput] = useState(String(degreeTargetCfu));
   const [includeScansInBackup, setIncludeScansInBackup] = useState(true);
+  const [syncUrlInput, setSyncUrlInput] = useState('');
+  const [syncTokenInput, setSyncTokenInput] = useState('');
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void getSyncConfig().then((cfg) => {
+      if (!active) return;
+      setSyncUrlInput(cfg.serverUrl);
+      setSyncTokenInput(cfg.accessToken);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  const syncStatus = useLiveQuery(() => getSyncStatusSnapshot(), []);
 
   const counts = useLiveQuery(async () => {
     const [notes, exams, whiteboards, events, flashcards, quickNotes, journalEntries, editions, scans] =
@@ -140,6 +169,55 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
     } catch {
       notify('Errore durante la creazione dello zip Markdown.');
     }
+  };
+
+  const handleSaveSyncConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSyncError(null);
+    await saveSyncConfig({
+      serverUrl: syncUrlInput,
+      accessToken: syncTokenInput,
+    });
+    notify('Endpoint Sync salvato in locale!');
+  };
+
+  const handleSyncNow = async () => {
+    setSyncError(null);
+    setSyncBusy(true);
+    try {
+      await saveSyncConfig({
+        serverUrl: syncUrlInput,
+        accessToken: syncTokenInput,
+      });
+      const res = await runSyncCycle();
+      if (res.status === 'skipped') {
+        notify(
+          res.reason === 'plan_base'
+            ? 'Piano Base: i dati restano 100% locali sul dispositivo.'
+            : 'Inserisci prima l’URL del backend (es. http://localhost:3000).'
+        );
+      } else {
+        const conflictNote =
+          res.conflictCopiesCreated > 0
+            ? ` · ${res.conflictCopiesCreated} copi${res.conflictCopiesCreated === 1 ? 'a' : 'e'} di conflitto`
+            : '';
+        notify(
+          `Sync completato: ↑${res.pushed} ↓${res.pulled} (seq ${res.lastServerSeq})${conflictNote}`
+        );
+      }
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Errore durante la sincronizzazione.');
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleResetSyncCursor = async () => {
+    if (!window.confirm('Azzerare il cursore di sync per riscaricare tutte le modifiche dal server?')) {
+      return;
+    }
+    await resetSyncCursor();
+    notify('Cursore sync azzerato (seq 0).');
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -318,6 +396,91 @@ export const SettingsBackupModal: React.FC<SettingsBackupModalProps> = ({
               Salva Nome
             </button>
           </form>
+
+          {/* Sync Cloud Italia (Pro · Anti-Lock-In REST) */}
+          <div className="space-y-3 rounded-2xl border border-[var(--smemo-border)] bg-[var(--smemo-bg)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[var(--smemo-text-muted)]">
+                <Cloud className="h-4 w-4 text-[#23B5D7]" />
+                Sync Cloud Italia (REST Portabile)
+              </h3>
+              {syncStatus && (
+                <span className="rounded-md border border-[var(--smemo-border)] bg-[var(--smemo-surface-elevated)] px-2 py-0.5 text-[11px] font-bold">
+                  Coda: {syncStatus.pendingCount} · seq {syncStatus.lastServerSeq}
+                </span>
+              )}
+            </div>
+
+            {plan !== 'pro' ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--smemo-text-muted)]">
+                <span>
+                  Nel piano <strong>Base</strong> Smemo è 100% locale (zero chiamate di rete).
+                  Passa a <strong>Pro</strong> per attivare il sync su backend italiano/self-hosted.
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenPlanModal}
+                  className="rounded-md border border-[var(--smemo-border-strong)] bg-[#FEC502] px-3 py-1.5 font-bold uppercase text-[#111111]"
+                >
+                  Attiva Pro
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveSyncConfig} className="space-y-2.5">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <input
+                    type="url"
+                    value={syncUrlInput}
+                    onChange={(e) => setSyncUrlInput(e.target.value)}
+                    placeholder="URL Backend (es. http://localhost:3000)"
+                    className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] px-3 py-2 text-xs font-medium outline-none focus:border-[var(--smemo-ink)]"
+                  />
+                  <input
+                    type="password"
+                    value={syncTokenInput}
+                    onChange={(e) => setSyncTokenInput(e.target.value)}
+                    placeholder="Token Bearer (opzionale se usi cookie)"
+                    className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] px-3 py-2 text-xs font-medium outline-none focus:border-[var(--smemo-ink)]"
+                  />
+                </div>
+                {syncStatus?.lastSyncAt && (
+                  <p className="text-[11px] text-[var(--smemo-text-muted)]">
+                    Ultimo sync: {new Date(syncStatus.lastSyncAt).toLocaleString('it-IT')}
+                  </p>
+                )}
+                {syncError && (
+                  <p className="rounded-md border border-[#DA2222]/40 bg-[#DA2222]/10 px-3 py-1.5 text-xs font-semibold text-[#DA2222]">
+                    {syncError}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={syncBusy}
+                    onClick={() => void handleSyncNow()}
+                    className="smemo-pop-btn inline-flex items-center gap-1.5 bg-[#23B5D7] px-3.5 py-2 text-xs font-black uppercase text-[#080808] disabled:opacity-60"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
+                    {syncBusy ? 'Sincronizzo...' : 'Sincronizza Ora'}
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-md border border-[var(--smemo-border-strong)] bg-[var(--smemo-surface-elevated)] px-3 py-2 text-xs font-bold uppercase hover:border-[var(--smemo-ink)]"
+                  >
+                    Salva Endpoint
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetSyncCursor()}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--smemo-border)] px-3 py-2 text-xs font-semibold text-[var(--smemo-text-muted)] hover:border-[var(--smemo-ink)]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset Cursore
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
 
           {/* Backup & Portabilità */}
           <div className="space-y-3">

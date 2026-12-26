@@ -223,13 +223,13 @@ mcpRoutes.all('/', async (c) => {
   const server = createUserScopedMcpServer(userId);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless mode: horizontally scalable across containers
+    enableJsonResponse: true, // materialize full JSON-RPC response before returning to Hono
   });
 
   await server.connect(transport);
   try {
     return await transport.handleRequest(c.req.raw);
   } finally {
-    await transport.close();
     await server.close();
   }
 });

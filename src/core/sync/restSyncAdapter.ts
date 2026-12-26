@@ -10,6 +10,8 @@ export interface RestSyncAdapterConfig {
   baseUrl: string;
   getAccessToken: () => Promise<string | null>;
   fetchImpl?: typeof fetch;
+  /** Default `'include'` so `better-auth` HTTP-only cookies work seamlessly alongside Bearer tokens. */
+  credentials?: RequestCredentials;
 }
 
 /**
@@ -33,11 +35,13 @@ export class RestSyncAdapter implements SyncPort {
   private readonly baseUrl: string;
   private readonly getAccessToken: () => Promise<string | null>;
   private readonly fetchImpl: typeof fetch;
+  private readonly credentials: RequestCredentials;
 
   constructor(config: RestSyncAdapterConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
     this.getAccessToken = config.getAccessToken;
     this.fetchImpl = config.fetchImpl ?? fetch;
+    this.credentials = config.credentials ?? 'include';
   }
 
   private async buildHeaders(): Promise<Record<string, string>> {
@@ -55,6 +59,7 @@ export class RestSyncAdapter implements SyncPort {
     };
     const res = await this.fetchImpl(`${this.baseUrl}/sync/push`, {
       method: 'POST',
+      credentials: this.credentials,
       headers: await this.buildHeaders(),
       body: JSON.stringify(sanitized),
     });
@@ -68,6 +73,7 @@ export class RestSyncAdapter implements SyncPort {
     const url = `${this.baseUrl}/sync/pull?cursor=${encodeURIComponent(String(cursor))}&limit=${encodeURIComponent(String(limit))}`;
     const res = await this.fetchImpl(url, {
       method: 'GET',
+      credentials: this.credentials,
       headers: await this.buildHeaders(),
     });
     if (!res.ok) {
