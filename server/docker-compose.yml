@@ -17,17 +17,16 @@ services:
     ports:
       - '${POSTGRES_PORT:-5432}:5432'
 
-  # Optional local S3-compatible object storage for development/testing.
+  # Optional local S3-compatible object storage (RustFS, Apache-2.0) for development/testing.
   # Start with: docker compose --profile local-s3 up -d
   # In production (OVH Milano / Aruba / Hetzner S3), omit this profile and set S3_ENDPOINT.
-  minio:
-    image: minio/minio:latest
+  s3:
+    image: rustfs/rustfs:latest
     profiles: ['local-s3']
     restart: unless-stopped
-    command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-smemo_minio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-smemo_minio_secret}
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-smemo_minio}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-smemo_minio_secret}
     volumes:
       - smemo_minio_data:/data
     ports:
