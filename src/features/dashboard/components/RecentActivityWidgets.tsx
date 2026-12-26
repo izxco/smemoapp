@@ -44,13 +44,12 @@ export const RecentNotesCard: React.FC<RecentNotesCardProps> = ({ notes, onNavig
               playSmemoSound('pop');
               onNavigate('appunti', n.id);
             }}
-            className="smemo-spring-card flex items-start gap-3 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/50 p-3 text-left backdrop-blur-sm hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04] dark:hover:border-[#23B5D7]/45"
+            className="smemo-spring-card flex items-start gap-3 rounded-2xl bg-black/[0.025] p-3 text-left sm:border sm:border-[var(--smemo-border-subtle)] sm:bg-white/50 sm:backdrop-blur-sm sm:hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04] sm:dark:hover:border-[#23B5D7]/45"
           >
             <span className="text-2xl">{n.emoji}</span>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">{n.title}</div>
-              <div className="mt-0.5 text-[11px] font-semibold text-[#23B5D7]">{n.course}</div>
-              <p className="mt-1 line-clamp-2 text-xs text-[var(--smemo-text-muted)]">
+              <p className="mt-0.5 line-clamp-2 text-xs text-[var(--smemo-text-muted)]">
                 {n.plainText || 'Pagina vuota'}
               </p>
             </div>
@@ -112,7 +111,7 @@ export const UpcomingAgendaCard: React.FC<UpcomingAgendaCardProps> = ({
                 playSmemoSound('pop');
                 onNavigate('calendario');
               }}
-              className="smemo-spring-card flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[var(--smemo-border-subtle)] bg-white/50 p-3 backdrop-blur-sm hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04]"
+              className="smemo-spring-card flex cursor-pointer items-start gap-2.5 rounded-2xl bg-black/[0.025] p-3 sm:border sm:border-[var(--smemo-border-subtle)] sm:bg-white/50 sm:backdrop-blur-sm sm:hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.04]"
             >
               <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', dotColor)} />
               <div className="min-w-0 flex-1">

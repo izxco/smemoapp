@@ -360,7 +360,7 @@ export const SmemoDashboardOggi: React.FC<DashboardOggiProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-7">
       {homeLayout.order.map((widgetId) => renderWidget(widgetId))}
     </div>
   );

@@ -13,6 +13,7 @@ import {
   Check,
   ChevronLeft,
   Download,
+  MoreHorizontal,
   Pin,
   Plus,
   ScanLine,
@@ -228,10 +229,30 @@ export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [lightboxScan, setLightboxScan] = useState<ScannedPage | null>(null);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [customEmojiInput, setCustomEmojiInput] = useState('');
   const [savedFlash, setSavedFlash] = useState(false);
   const exporterRef = useRef<(() => Promise<void>) | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!actionsMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(e.target as Node)) {
+        setActionsMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActionsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [actionsMenuOpen]);
 
   useEffect(() => {
     if (!emojiPickerOpen) return;
@@ -254,14 +275,6 @@ export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
   useEffect(() => {
     setMobileView(mobileInitialView);
   }, [mobileInitialView, mobileViewNonce]);
-
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const n of notes) {
-      if (n.course.trim()) set.add(n.course.trim());
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [notes]);
 
   const pinnedCount = useMemo(() => notes.filter((n) => n.pinned).length, [notes]);
 
@@ -407,26 +420,26 @@ export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
                 </button>
               </div>
 
-              {/* Chip filtro rapido */}
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter('ALL')}
-                  className={cn(
-                    'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase transition',
-                    categoryFilter === 'ALL'
-                      ? 'border-[#111111] bg-[#111111] text-[#FEC502] dark:border-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
-                      : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
-                  )}
-                >
-                  Tutte ({notes.length})
-                </button>
-                {pinnedCount > 0 && (
+              {/* Chip filtro rapido (visibili solo quando ci sono note fissate) */}
+              {pinnedCount > 0 && (
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter('ALL')}
+                    className={cn(
+                      'shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase transition',
+                      categoryFilter === 'ALL'
+                        ? 'border-[#111111] bg-[#111111] text-[#FEC502] dark:border-[#FEC502] dark:bg-[#FEC502] dark:text-[#111111]'
+                        : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
+                    )}
+                  >
+                    Tutte ({notes.length})
+                  </button>
                   <button
                     type="button"
                     onClick={() => setCategoryFilter('PINNED')}
                     className={cn(
-                      'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase transition',
+                      'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase transition',
                       categoryFilter === 'PINNED'
                         ? 'border-[#E75792] bg-[#E75792] text-white'
                         : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
@@ -435,23 +448,8 @@ export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
                     <Pin className="h-2.5 w-2.5" />
                     <span>Fissate ({pinnedCount})</span>
                   </button>
-                )}
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat)}
-                    className={cn(
-                      'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition',
-                      categoryFilter === cat
-                        ? 'border-[#23B5D7] bg-[#23B5D7] text-[#111111]'
-                        : 'border-[var(--smemo-border)] bg-white/45 text-[var(--smemo-text-muted)] dark:bg-white/[0.04]'
-                    )}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
+                </div>
+              )}
             </div>
 
             <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
@@ -582,44 +580,101 @@ export const SmemoNotesModule: React.FC<NotesModuleProps> = ({
                         <span className="hidden xl:inline">Scansiona</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSmemoSound('pop');
-                          void updateNote(activeNote.id, { pinned: !activeNote.pinned });
-                        }}
-                        className={cn(
-                          'smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border transition',
-                          activeNote.pinned
-                            ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111]'
-                            : 'border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] dark:bg-white/[0.06]'
+                      {/* Azioni secondarie: inline su sm+, raccolte in menu ⋯ su mobile */}
+                      <div className="hidden items-center gap-1.5 sm:flex">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSmemoSound('pop');
+                            void updateNote(activeNote.id, { pinned: !activeNote.pinned });
+                          }}
+                          className={cn(
+                            'smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border transition',
+                            activeNote.pinned
+                              ? 'border-[#111111]/20 bg-[#FEC502] text-[#111111]'
+                              : 'border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] dark:bg-white/[0.06]'
+                          )}
+                          title={activeNote.pinned ? 'Rimuovi dai fissati' : 'Fissa in cima'}
+                          aria-label="Fissa nota"
+                        >
+                          <Pin className="h-3.5 w-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void exporterRef.current?.()}
+                          className="smemo-spring-press flex h-8 items-center gap-1 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 text-[11px] font-bold text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)] dark:bg-white/[0.06]"
+                          title="Esporta Markdown (.md)"
+                          aria-label="Esporta Markdown"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span className="hidden xl:inline">.md</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(activeNote.id)}
+                          className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] hover:border-[#DA2222] hover:text-[#DA2222] dark:bg-white/[0.06]"
+                          title="Elimina nota"
+                          aria-label="Elimina nota"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div ref={actionsMenuRef} className="relative sm:hidden">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSmemoSound('pop');
+                            setActionsMenuOpen((v) => !v);
+                          }}
+                          aria-label="Altre azioni nota"
+                          aria-expanded={actionsMenuOpen}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text)] dark:bg-white/[0.06]"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+
+                        {actionsMenuOpen && (
+                          <div className="smemo-glass-card-strong absolute right-0 top-10 z-50 w-44 overflow-hidden rounded-2xl p-1.5 shadow-xl">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playSmemoSound('pop');
+                                void updateNote(activeNote.id, { pinned: !activeNote.pinned });
+                                setActionsMenuOpen(false);
+                              }}
+                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold hover:bg-[#FEC502]/25"
+                            >
+                              <Pin className="h-3.5 w-3.5 text-[#FEC502]" />
+                              <span>{activeNote.pinned ? 'Rimuovi fissata' : 'Fissa in cima'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void exporterRef.current?.();
+                                setActionsMenuOpen(false);
+                              }}
+                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold hover:bg-[#FEC502]/25"
+                            >
+                              <Download className="h-3.5 w-3.5 text-[#23B5D7]" />
+                              <span>Esporta .md</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionsMenuOpen(false);
+                                void handleDelete(activeNote.id);
+                              }}
+                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#DA2222] hover:bg-[#DA2222]/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Elimina nota</span>
+                            </button>
+                          </div>
                         )}
-                        title={activeNote.pinned ? 'Rimuovi dai fissati' : 'Fissa in cima'}
-                        aria-label="Fissa nota"
-                      >
-                        <Pin className="h-3.5 w-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void exporterRef.current?.()}
-                        className="smemo-spring-press flex h-8 items-center gap-1 rounded-full border border-[var(--smemo-border)] bg-white/55 px-2.5 text-[11px] font-bold text-[var(--smemo-text-muted)] hover:text-[var(--smemo-text)] dark:bg-white/[0.06]"
-                        title="Esporta Markdown (.md)"
-                        aria-label="Esporta Markdown"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span className="hidden xl:inline">.md</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(activeNote.id)}
-                        className="smemo-spring-press flex h-8 w-8 items-center justify-center rounded-full border border-[var(--smemo-border)] bg-white/55 text-[var(--smemo-text-muted)] hover:border-[#DA2222] hover:text-[#DA2222] dark:bg-white/[0.06]"
-                        title="Elimina nota"
-                        aria-label="Elimina nota"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </div>
                     </div>
                   </div>
 

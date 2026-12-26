@@ -35,7 +35,7 @@ export const ExamCardView: React.FC<ExamCardViewProps> = ({
   return (
     <div
       className={cn(
-        'smemo-spring-card rounded-2xl border border-[var(--smemo-glass-border)] bg-white/62 p-4 backdrop-blur-md transition hover:border-[var(--smemo-ink)]/20 dark:bg-white/[0.06]',
+        'smemo-spring-card rounded-2xl border border-[var(--smemo-glass-border)] bg-white/62 p-3 backdrop-blur-md transition hover:border-[var(--smemo-ink)]/20 sm:p-4 dark:bg-white/[0.06]',
         isOverlay && 'rotate-1 shadow-xl ring-2 ring-[#FEC502]'
       )}
     >
@@ -67,7 +67,7 @@ export const ExamCardView: React.FC<ExamCardViewProps> = ({
         <p className="text-xs text-[var(--smemo-text-muted)]">{exam.professor}</p>
       )}
       {exam.notes && (
-        <p className="mt-2 line-clamp-2 rounded-lg border border-[var(--smemo-border)] bg-[var(--smemo-bg)] px-2.5 py-1.5 text-xs text-[var(--smemo-text-muted)]">
+        <p className="mt-2 line-clamp-2 rounded-lg bg-black/[0.03] px-2.5 py-1.5 text-xs text-[var(--smemo-text-muted)] dark:bg-white/[0.05]">
           {exam.notes}
         </p>
       )}

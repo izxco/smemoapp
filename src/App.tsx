@@ -428,7 +428,7 @@ export function App() {
             className={
               activeSection === 'shop'
                 ? 'relative z-10 flex-1 overflow-hidden p-0 lg:overflow-y-auto lg:p-6'
-                : 'relative z-10 flex-1 overflow-y-auto p-4 pb-36 sm:p-6 sm:pb-36 lg:pb-6'
+                : 'relative z-10 flex-1 overflow-y-auto p-4 pb-40 sm:p-6 sm:pb-40 lg:pb-6'
             }
           >
             <ErrorBoundary>

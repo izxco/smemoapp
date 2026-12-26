@@ -25,25 +25,27 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
       animate={{ opacity: 1, y: 0 }}
       className="smemo-glass-card relative overflow-hidden"
     >
-      <div className="flex flex-col gap-6 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
-        <div className="max-w-2xl space-y-3">
+      <div className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
+        <div className="max-w-2xl space-y-2.5 sm:space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <SmemoWordmark variant="black" size="sm" className="dark:brightness-0 dark:invert" />
-            <span className="h-4 w-px bg-[var(--smemo-border)]" aria-hidden="true" />
-            <span className="font-hand text-[16px] capitalize text-[var(--smemo-text-muted)]">
+            <span className="hidden items-center gap-3 md:inline-flex">
+              <SmemoWordmark variant="black" size="sm" className="dark:brightness-0 dark:invert" />
+              <span className="h-4 w-px bg-[var(--smemo-border)]" aria-hidden="true" />
+            </span>
+            <span className="font-hand text-[15px] capitalize text-[var(--smemo-text-muted)] sm:text-[16px]">
               {formatItalianDate()}
             </span>
           </div>
 
-          <h1 className="font-display text-2xl uppercase text-[var(--smemo-text)] sm:text-3xl">
+          <h1 className="font-display text-xl uppercase text-[var(--smemo-text)] sm:text-3xl">
             {profile.heroTitle}
           </h1>
 
-          <p className="line-clamp-2 text-sm text-[var(--smemo-text-muted)]">
+          <p className="hidden line-clamp-2 text-sm text-[var(--smemo-text-muted)] sm:block">
             {profile.heroSubtitle}
           </p>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-0.5 sm:pt-1">
             <SectionPrimaryCta inlineOnly label="Nuova Nota" icon={Plus} onClick={onCreateNote} />
 
             <button
@@ -54,15 +56,6 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Personalizza
             </button>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-semibold text-[var(--smemo-text-muted)] md:hidden">
-            <span className="inline-flex h-2 w-3.5 overflow-hidden rounded-[2px] border border-black/15" aria-hidden="true">
-              <span className="flex-1 bg-[#009246]" />
-              <span className="flex-1 bg-white" />
-              <span className="flex-1 bg-[#CE2B37]" />
-            </span>
-            <span>100% Made in Italy · I tuoi dati restano tuoi</span>
           </div>
         </div>
 
