@@ -46,6 +46,7 @@ import { SmemoCommandPalette } from '@/features/search/SmemoCommandPalette';
 import { SmemoDashboardOggi } from '@/features/dashboard/SmemoDashboardOggi';
 import { ErrorBoundary } from '@/shared/components/common/ErrorBoundary';
 import { PlanUpgradeModal } from '@/shared/components/common/PlanUpgradeModal';
+import { PwaInstallPrompt } from '@/shared/components/common/PwaInstallPrompt';
 import { SmemoCustomSectionModule } from '@/features/custom/SmemoCustomSectionModule';
 import { TimerProvider } from '@/core/platform/TimerContext';
 import { useKeyboardOpen } from '@/core/platform/useMobileViewport';
@@ -195,6 +196,23 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const themeColors: Record<SmemoThemeId, string> = {
+      classic: '#fcfcfc',
+      'giallo-pop': '#fec502',
+      'blu-smemo': '#17243d',
+      'dark-punk': '#0b0c10',
+    };
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', themeColors[theme] ?? '#fcfcfc');
+    }
+    const metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (metaStatus) {
+      metaStatus.setAttribute(
+        'content',
+        theme === 'dark-punk' || theme === 'blu-smemo' ? 'black-translucent' : 'default'
+      );
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -579,6 +597,8 @@ export function App() {
         onSelectPlan={handleChangePlan}
         onClose={() => setPlanModalOpen(false)}
       />
+
+      <PwaInstallPrompt enabled={!showIntro && onboardingDone && !customizeOpen} />
 
       <SmemoCommandPalette
         open={searchOpen}

@@ -18,17 +18,6 @@ export default defineConfig({
           'smemo-logo.png',
           'smemo-icon.png',
           'smemo-cover.jpg',
-          'covers/smemo-2020.jpg',
-          'covers/smemo-2021.jpg',
-          'covers/smemo-2022.jpg',
-          'covers/smemo-2023.jpg',
-          'covers/smemo-2024.jpg',
-          'covers/smemo-2025.jpg',
-          'covers/smemo-2026.jpg',
-          'branded/smemo-next.jpg',
-          'branded/smemo-octopus.jpg',
-          'branded/zaini-astucci.png',
-          'branded/accessori.jpg',
           'apple-touch-icon.png',
           'pwa-192.png',
           'pwa-512.png',
@@ -36,9 +25,11 @@ export default defineConfig({
         manifest: {
           name: 'SMEMO — Diario Digitale per Tutti',
           short_name: 'SMEMO',
+          lang: 'it',
+          categories: ['productivity', 'education', 'lifestyle'],
           description:
             'Il diario digitale personalizzabile, Local-First e Privacy-First per studenti, professionisti e vita quotidiana.',
-          theme_color: '#080808',
+          theme_color: '#fcfcfc',
           background_color: '#fcfcfc',
           display: 'standalone',
           orientation: 'any',
@@ -69,9 +60,11 @@ export default defineConfig({
           clientsClaim: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-          // Esclude dal precache iniziale i chunk lingua extra e diagrammi raramente usati,
+          // Esclude dal precache iniziale copertine/branded, chunk lingua extra e diagrammi raramente usati,
           // riducendo drasticamente il peso scaricato al primo avvio su mobile
           globIgnores: [
+            '**/covers/**',
+            '**/branded/**',
             '**/assets/*Diagram-*.js',
             '**/assets/cynefin-*.js',
             '**/assets/cytoscape.*.js',
@@ -112,6 +105,44 @@ export default defineConfig({
             '**/assets/uz-*.js',
             '**/assets/vi-*.js',
             '**/assets/zh-*.js',
+          ],
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'smemo-google-fonts-styles',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'smemo-google-fonts-webfonts',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /\/(?:covers|branded)\/.+\.(?:png|jpe?g|webp)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'smemo-media-assets',
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 60 * 60 * 24 * 60,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
           ],
         },
       }),
